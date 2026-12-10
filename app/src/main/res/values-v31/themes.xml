@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.OurVid" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ov_bg</item>
+        <item name="android:statusBarColor">@color/ov_bg</item>
+        <item name="android:navigationBarColor">@color/ov_bg</item>
+        <!-- Splash bawaan Android 12+ dibuat polos, animasi logo OurVid yang tampil setelahnya -->
+        <item name="android:windowSplashScreenBackground">@color/ov_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
+    </style>
+</resources>
