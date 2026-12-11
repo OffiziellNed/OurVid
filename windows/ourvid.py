@@ -582,35 +582,67 @@ class Api:
 
 def smoke_test(out_path):
     """Dipakai GitHub Actions: buka jendela, cek tampilan + mesin download, tulis hasil, lalu tutup."""
-    result = {"tools": {n: bool(find_tool(n)) for n in ("yt-dlp", "ffmpeg", "deno")}}
+    result = {"stage": "mulai", "tools": {n: bool(find_tool(n)) for n in ("yt-dlp", "ffmpeg", "deno")}}
+
+    def write():
+        with open(out_path, "w", encoding="utf-8") as f:
+            json.dump(result, f, ensure_ascii=False, indent=2)
+
+    def watchdog():
+        time.sleep(70)
+        result["timeout"] = True
+        write()
+        os._exit(3)
+
+    threading.Thread(target=watchdog, daemon=True).start()
+    write()
     try:
         r = run_quiet([find_tool("yt-dlp"), "--version"], timeout=60)
         result["ytdlp_version"] = r.stdout.strip()
     except Exception as e:  # noqa
         result["ytdlp_version"] = f"error: {e}"
+    result["stage"] = "membuat jendela"
+    write()
     api = Api()
     window = webview.create_window(APP_NAME, url=resource("ui", "index.html"), js_api=api, width=1076, height=572)
     api.window = window
 
     def check():
-        time.sleep(8)
+        result["stage"] = "jendela dimulai"
+        write()
         try:
             result["brand"] = window.evaluate_js("document.querySelector('.brand').textContent")
-            result["api_ready"] = window.evaluate_js("!!(window.pywebview && window.pywebview.api)")
+            result["stage"] = "tampilan termuat"
+            write()
+            for _ in range(20):
+                if window.evaluate_js("!!(window.pywebview && window.pywebview.api && window.pywebview.api.init)"):
+                    result["api_ready"] = True
+                    break
+                time.sleep(0.5)
+            time.sleep(2)
             result["save_dir"] = window.evaluate_js("document.getElementById('saveDir').textContent")
+            result["stage"] = "selesai"
         except Exception as e:  # noqa
-            result["ui_error"] = str(e)
-        with open(out_path, "w", encoding="utf-8") as f:
-            json.dump(result, f, ensure_ascii=False, indent=2)
+            import traceback
+            result["ui_error"] = traceback.format_exc()
+        write()
         window.destroy()
+        time.sleep(3)
+        os._exit(0)
 
-    threading.Thread(target=check, daemon=True).start()
+    window.events.loaded += lambda: threading.Thread(target=check, daemon=True).start()
     webview.start(gui="edgechromium" if IS_WIN else None, private_mode=True)
 
 
 def main():
     if len(sys.argv) > 2 and sys.argv[1] == "--smoke-test":
-        smoke_test(sys.argv[2])
+        try:
+            smoke_test(sys.argv[2])
+        except Exception:
+            import traceback
+            with open(sys.argv[2] + ".err", "w", encoding="utf-8") as f:
+                f.write(traceback.format_exc())
+            os._exit(2)
         return
     api = Api()
     window = webview.create_window(
