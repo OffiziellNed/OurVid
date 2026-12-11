@@ -3,6 +3,7 @@ package com.offiziellned.ourvid
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,30 +23,38 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
+import kotlin.math.ceil
 
 sealed interface LicenseState {
     /** Belum dicek (sesaat setelah aplikasi dibuka). */
     data object Checking : LicenseState
-    /** Kode aktif. [expiresAt] null = seumur hidup. */
-    data class Active(val expiresAt: Instant?) : LicenseState
+    /** Kode aktif. [expiresAt] null = seumur hidup. [durationDays] = paket yang dibuat di Ned Private Hub. */
+    data class Active(val expiresAt: Instant?, val durationDays: Int?) : LicenseState
     /** Belum ada kode / kode tidak berlaku. [message] alasan untuk ditampilkan. */
     data class Locked(val message: String? = null) : LicenseState
 }
 
 /**
  * Kode aktivasi OurVid. Kode dicek ke database (fungsi ourvid_verify) lalu disimpan di HP.
- * Kalau HP sedang offline, aplikasi tetap bisa dipakai selama [OFFLINE_GRACE_DAYS] hari sejak cek terakhir.
+ *
+ * Masa aktif dihitung oleh server sejak kode dibuat di Ned Private Hub. Sisa hari dihitung memakai
+ * jam server (bukan jam HP), jadi mengubah tanggal di HP tidak menambah masa aktif.
+ * Kalau HP offline, aplikasi tetap bisa dipakai maks. [OFFLINE_GRACE_DAYS] hari sejak cek terakhir.
  */
 object License {
     private const val SUPABASE_URL = "https://fgrvmsrzveavrwqwrbtc.supabase.co"
     // Kunci publik Supabase (memang boleh ada di aplikasi). Daftar kode tetap terkunci di database.
     private const val SUPABASE_KEY = "sb_publishable_aLcD5J1ygxx75LaOK5ipUw_sklL2OET"
     private const val OFFLINE_GRACE_DAYS = 7L
+    private const val DAY_MS = 24L * 3600 * 1000
 
     private const val PREFS = "ourvid_license"
     private const val K_CODE = "code"
-    private const val K_LAST_OK = "last_ok"
     private const val K_EXPIRES = "expires"
+    private const val K_DURATION = "duration"
+    private const val K_SERVER_TIME = "server_time"     // jam server saat cek terakhir (ms)
+    private const val K_ELAPSED = "elapsed"             // SystemClock.elapsedRealtime saat cek terakhir
+    private const val K_WALL = "wall"                   // jam HP saat cek terakhir
     private const val K_DEVICE = "device_id"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -53,7 +62,7 @@ object License {
     val state: StateFlow<LicenseState> = _state.asStateFlow()
 
     private sealed interface Result {
-        data class Ok(val expiresAt: Instant?, val serverTime: Instant?) : Result
+        data class Ok(val expiresAt: Instant?, val durationDays: Int?, val serverTime: Instant?) : Result
         data class Rejected(val message: String) : Result
         data class NetworkError(val message: String) : Result
     }
@@ -67,26 +76,35 @@ object License {
             return
         }
         val expires = p.getLong(K_EXPIRES, 0L).takeIf { it > 0 }?.let { Instant.ofEpochMilli(it) }
-        val lastOk = p.getLong(K_LAST_OK, 0L)
-        val now = System.currentTimeMillis()
-        val graceOk = now - lastOk < OFFLINE_GRACE_DAYS * 24 * 3600 * 1000
+        val duration = p.getInt(K_DURATION, 0).takeIf { it > 0 }
+        val now = serverNowMillis(ctx)
+        val sinceCheck = now - p.getLong(K_SERVER_TIME, 0L)
+        val graceOk = sinceCheck in 0 until OFFLINE_GRACE_DAYS * DAY_MS
         val notExpired = expires == null || expires.toEpochMilli() > now
-        _state.value = if (graceOk && notExpired) LicenseState.Active(expires) else LicenseState.Checking
+        _state.value = if (graceOk && notExpired) LicenseState.Active(expires, duration) else LicenseState.Checking
 
-        scope.launch {
-            when (val r = verify(ctx, code)) {
-                is Result.Ok -> saveOk(ctx, code, r)
-                is Result.Rejected -> lock(ctx, r.message)
-                is Result.NetworkError -> if (_state.value !is LicenseState.Active) {
-                    _state.value = LicenseState.Locked(
-                        if (!notExpired) "Masa aktif kode sudah habis." else "Perlu internet untuk mengecek kode. ${r.message}"
-                    )
-                }
+        scope.launch { refreshInternal(ctx, code, notExpired) }
+    }
+
+    /** Cek ulang ke server (dipakai saat board langganan dibuka). */
+    suspend fun refresh(ctx: Context) = withContext(Dispatchers.IO) {
+        val code = prefs(ctx).getString(K_CODE, null) ?: return@withContext
+        refreshInternal(ctx, code, true)
+    }
+
+    private fun refreshInternal(ctx: Context, code: String, notExpired: Boolean) {
+        when (val r = verify(ctx, code)) {
+            is Result.Ok -> saveOk(ctx, code, r)
+            is Result.Rejected -> lock(ctx, r.message)
+            is Result.NetworkError -> if (_state.value !is LicenseState.Active) {
+                _state.value = LicenseState.Locked(
+                    if (!notExpired) "Masa aktif kode sudah habis." else "Perlu internet untuk mengecek kode. ${r.message}"
+                )
             }
         }
     }
 
-    /** Dari layar aktivasi. Mengembalikan pesan error, atau null kalau berhasil. */
+    /** Dari kotak aktivasi. Mengembalikan pesan error, atau null kalau berhasil. */
     suspend fun activate(ctx: Context, input: String): String? = withContext(Dispatchers.IO) {
         val code = normalize(input)
         if (code.length < 6) return@withContext "Masukkan kode aktivasi dulu."
@@ -100,10 +118,41 @@ object License {
     /** Kode yang tersimpan di HP (untuk mengisi otomatis kotak aktivasi). */
     fun storedCode(ctx: Context): String? = prefs(ctx).getString(K_CODE, null)
 
-    fun formatExpiry(expiresAt: Instant?): String =
-        if (expiresAt == null) "seumur hidup"
-        else "s/d " + DateTimeFormatter.ofPattern("d MMM yyyy", Locale("id", "ID"))
-            .format(expiresAt.atZone(ZoneId.systemDefault()))
+    /** Sisa hari menurut jam server. null = seumur hidup. */
+    fun remainingDays(ctx: Context, expiresAt: Instant?): Int? {
+        if (expiresAt == null) return null
+        val left = expiresAt.toEpochMilli() - serverNowMillis(ctx)
+        return if (left <= 0) 0 else ceil(left / DAY_MS.toDouble()).toInt()
+    }
+
+    fun formatDate(i: Instant): String =
+        DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("id", "ID")).format(i.atZone(ZoneId.systemDefault()))
+
+    /** Nama paket: 30 → "30 hari", 90 → "3 bulan", 180 → "6 bulan", null → "Seumur hidup". */
+    fun packageLabel(days: Int?): String = when {
+        days == null -> "Seumur hidup"
+        days == 365 -> "1 tahun"
+        days % 30 == 0 && days >= 60 -> "${days / 30} bulan"
+        else -> "$days hari"
+    }
+
+    /**
+     * Perkiraan jam server sekarang: jam server saat cek terakhir + waktu yang berlalu sejak itu
+     * (diukur dengan jam internal HP yang tidak bisa diubah pengguna). Kalau HP sempat restart,
+     * dipakai selisih jam HP sejak cek terakhir, dan tidak pernah mundur.
+     */
+    private fun serverNowMillis(ctx: Context): Long {
+        val p = prefs(ctx)
+        val server = p.getLong(K_SERVER_TIME, 0L)
+        if (server == 0L) return System.currentTimeMillis()
+        val elapsedThen = p.getLong(K_ELAPSED, -1L)
+        val elapsedNow = SystemClock.elapsedRealtime()
+        return if (elapsedThen in 0..elapsedNow) {
+            server + (elapsedNow - elapsedThen)
+        } else {
+            server + maxOf(0L, System.currentTimeMillis() - p.getLong(K_WALL, server))
+        }
+    }
 
     private fun normalize(input: String): String {
         val raw = input.uppercase(Locale.ROOT).filter { it.isLetterOrDigit() }
@@ -116,14 +165,20 @@ object License {
     private fun saveOk(ctx: Context, code: String, r: Result.Ok) {
         prefs(ctx).edit()
             .putString(K_CODE, code)
-            .putLong(K_LAST_OK, System.currentTimeMillis())
             .putLong(K_EXPIRES, r.expiresAt?.toEpochMilli() ?: 0L)
+            .putInt(K_DURATION, r.durationDays ?: 0)
+            .putLong(K_SERVER_TIME, (r.serverTime ?: Instant.now()).toEpochMilli())
+            .putLong(K_ELAPSED, SystemClock.elapsedRealtime())
+            .putLong(K_WALL, System.currentTimeMillis())
             .apply()
-        _state.value = LicenseState.Active(r.expiresAt)
+        _state.value = LicenseState.Active(r.expiresAt, r.durationDays)
     }
 
     private fun lock(ctx: Context, message: String) {
-        prefs(ctx).edit().remove(K_CODE).remove(K_LAST_OK).remove(K_EXPIRES).apply()
+        prefs(ctx).edit()
+            .remove(K_CODE).remove(K_EXPIRES).remove(K_DURATION)
+            .remove(K_SERVER_TIME).remove(K_ELAPSED).remove(K_WALL)
+            .apply()
         _state.value = LicenseState.Locked(message)
     }
 
@@ -150,13 +205,17 @@ object License {
             if (status !in 200..299) return Result.NetworkError("Server sedang bermasalah (kode $status). Coba lagi nanti.")
             val json = JSONObject(text)
             if (json.optBoolean("ok")) {
-                Result.Ok(parseTime(json.optString("expires_at")), parseTime(json.optString("server_time")))
+                Result.Ok(
+                    expiresAt = parseTime(json.optString("expires_at")),
+                    durationDays = if (json.isNull("duration_days")) null else json.optInt("duration_days").takeIf { it > 0 },
+                    serverTime = parseTime(json.optString("server_time"))
+                )
             } else {
                 Result.Rejected(
                     when (json.optString("reason")) {
                         "not_found" -> "Kode tidak ditemukan. Cek lagi penulisannya."
-                        "revoked" -> "Kode ini sudah dinonaktifkan. Hubungi Offiziell Ned."
-                        "expired" -> "Masa aktif kode sudah habis. Hubungi Offiziell Ned untuk kode baru."
+                        "revoked" -> "Kode ini sudah dinonaktifkan."
+                        "expired" -> "Masa aktif kode sudah habis."
                         "device_limit" -> "Kode ini sudah dipakai di ${json.optInt("max_devices", 2)} HP lain."
                         "invalid" -> "Format kode tidak valid."
                         else -> "Kode tidak bisa dipakai."

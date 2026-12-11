@@ -92,7 +92,7 @@ fun ActivationDialog(initialMessage: String?, initialCode: String?, onDismiss: (
             Text("Aktivasi OurVid", fontFamily = Outfit, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, color = OV.Cream)
             Spacer(Modifier.height(6.dp))
             Text(
-                "Masukkan kode aktivasi dari Offiziell Ned untuk mulai download.",
+                "Masukkan kode aktivasi",
                 fontFamily = Outfit, fontSize = 14.sp, color = OV.Muted, textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(18.dp))

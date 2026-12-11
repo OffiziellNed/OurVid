@@ -93,7 +93,9 @@ fun Dashboard(state: UiState, license: LicenseState, sharedLink: String?, onShar
     var playlist by rememberSaveable { mutableStateOf(false) }
     var hasCookies by remember { mutableStateOf(Engine.cookieFile(ctx).exists()) }
     var showActivation by remember { mutableStateOf(false) }
-    val expiryLabel = (license as? LicenseState.Active)?.let { License.formatExpiry(it.expiresAt) }
+    // true = kotak aktivasi dibuka dari tombol Download (setelah aktif, download langsung jalan)
+    var activationFromDownload by remember { mutableStateOf(false) }
+    var showSubscription by remember { mutableStateOf(false) }
 
     LaunchedEffect(hasCookies) { Engine.currentCookies = if (hasCookies) Engine.cookieFile(ctx) else null }
     LaunchedEffect(sharedLink) {
@@ -164,7 +166,18 @@ fun Dashboard(state: UiState, license: LicenseState, sharedLink: String?, onShar
 
     // Tap Download: kalau HP belum aktif, minta kode dulu. Setelah kode benar, download langsung jalan.
     fun onDownload() {
-        if (license is LicenseState.Active) startWithPermissions() else showActivation = true
+        if (license is LicenseState.Active) startWithPermissions()
+        else { activationFromDownload = true; showActivation = true }
+    }
+
+    // Tap bintang: belum aktif -> kotak aktivasi; sudah aktif -> board langganan
+    fun onStar() {
+        if (license is LicenseState.Active) showSubscription = true
+        else { activationFromDownload = false; showActivation = true }
+    }
+
+    if (showSubscription && license is LicenseState.Active) {
+        SubscriptionDialog(license = license, onDismiss = { showSubscription = false })
     }
 
     if (showActivation) {
@@ -174,7 +187,7 @@ fun Dashboard(state: UiState, license: LicenseState, sharedLink: String?, onShar
             onDismiss = { showActivation = false },
             onActivated = {
                 showActivation = false
-                startWithPermissions()
+                if (activationFromDownload) startWithPermissions() else showSubscription = true
             }
         )
     }
@@ -194,7 +207,7 @@ fun Dashboard(state: UiState, license: LicenseState, sharedLink: String?, onShar
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Header(onOpenFolder = { openDownloads(ctx) })
+            Header(active = license is LicenseState.Active, onStar = { onStar() }, onOpenFolder = { openDownloads(ctx) })
 
             Text(
                 "Mau simpan apa hari ini?",
@@ -276,25 +289,34 @@ fun Dashboard(state: UiState, license: LicenseState, sharedLink: String?, onShar
             enabled = downloading || (link.isNotBlank() && state.ready),
             onClick = { if (downloading) Engine.cancel() else onDownload() }
         )
-
-        Text(
-            if (expiryLabel != null) "© Offiziell Ned · aktif $expiryLabel" else "© Offiziell Ned",
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp),
-            textAlign = TextAlign.Center,
-            fontFamily = Outfit, fontSize = 13.sp, color = OV.Copyright
-        )
+        Spacer(Modifier.height(8.dp))
     }
 }
 
 @Composable
-private fun Header(onOpenFolder: () -> Unit) {
+private fun Header(active: Boolean, onStar: () -> Unit, onOpenFolder: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
         Image(painterResource(R.drawable.logo), contentDescription = null, modifier = Modifier.size(40.dp))
         Spacer(Modifier.width(10.dp))
         Text("OurVid", fontFamily = Outfit, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = OV.Cream)
         Spacer(Modifier.weight(1f))
+        Box(
+            Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(OV.Surface)
+                .clickable(role = Role.Button, onClick = onStar)
+                .semantics { contentDescription = if (active) "Langganan aktif" else "Aktivasi OurVid" },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painterResource(if (active) R.drawable.ic_star_filled else R.drawable.ic_star),
+                contentDescription = null,
+                tint = if (active) OV.Yellow else OV.Muted,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Spacer(Modifier.width(8.dp))
         Box(
             Modifier
                 .size(44.dp)
