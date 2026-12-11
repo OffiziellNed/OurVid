@@ -61,6 +61,7 @@ jobs:
           if ($r.brand -ne "OurVid") { Write-Error "Tampilan tidak termuat"; exit 1 }
           if (-not $r.api_ready) { Write-Error "Jembatan Python-tampilan tidak siap"; exit 1 }
           if (-not ($r.tools.'yt-dlp' -and $r.tools.ffmpeg -and $r.tools.deno)) { Write-Error "Mesin download tidak lengkap"; exit 1 }
+          if ($r.database.kind -ne "rejected") { Write-Error "Tidak bisa menghubungi database kode aktivasi"; exit 1 }
 
       - name: Buat installer (Inno Setup)
         working-directory: windows

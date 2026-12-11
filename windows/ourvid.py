@@ -596,6 +596,10 @@ def smoke_test(out_path):
 
     threading.Thread(target=watchdog, daemon=True).start()
     write()
+    # Cek koneksi ke database kode (yang sama dengan Ned Private Hub) memakai kode yang pasti tidak ada
+    kind, msg = verify_code("OV-TEST-TIDAK-ADA0")
+    result["database"] = {"kind": kind, "message": msg}
+    write()
     try:
         r = run_quiet([find_tool("yt-dlp"), "--version"], timeout=60)
         result["ytdlp_version"] = r.stdout.strip()
