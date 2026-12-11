@@ -580,7 +580,38 @@ class Api:
             self._emit("onFinished", "error", last_error or "Download gagal. Coba lagi.")
 
 
+def smoke_test(out_path):
+    """Dipakai GitHub Actions: buka jendela, cek tampilan + mesin download, tulis hasil, lalu tutup."""
+    result = {"tools": {n: bool(find_tool(n)) for n in ("yt-dlp", "ffmpeg", "deno")}}
+    try:
+        r = run_quiet([find_tool("yt-dlp"), "--version"], timeout=60)
+        result["ytdlp_version"] = r.stdout.strip()
+    except Exception as e:  # noqa
+        result["ytdlp_version"] = f"error: {e}"
+    api = Api()
+    window = webview.create_window(APP_NAME, url=resource("ui", "index.html"), js_api=api, width=1076, height=572)
+    api.window = window
+
+    def check():
+        time.sleep(8)
+        try:
+            result["brand"] = window.evaluate_js("document.querySelector('.brand').textContent")
+            result["api_ready"] = window.evaluate_js("!!(window.pywebview && window.pywebview.api)")
+            result["save_dir"] = window.evaluate_js("document.getElementById('saveDir').textContent")
+        except Exception as e:  # noqa
+            result["ui_error"] = str(e)
+        with open(out_path, "w", encoding="utf-8") as f:
+            json.dump(result, f, ensure_ascii=False, indent=2)
+        window.destroy()
+
+    threading.Thread(target=check, daemon=True).start()
+    webview.start(gui="edgechromium" if IS_WIN else None, private_mode=True)
+
+
 def main():
+    if len(sys.argv) > 2 and sys.argv[1] == "--smoke-test":
+        smoke_test(sys.argv[2])
+        return
     api = Api()
     window = webview.create_window(
         APP_NAME, url=resource("ui", "index.html"), js_api=api,

@@ -47,6 +47,19 @@ jobs:
           Copy-Item tools\*.exe dist\OurVid\
           Get-ChildItem dist\OurVid
 
+      - name: Tes buka OurVid.exe
+        working-directory: windows
+        run: |
+          $out = "$env:RUNNER_TEMP\smoke.json"
+          $p = Start-Process dist\OurVid\OurVid.exe -ArgumentList "--smoke-test", $out -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); Write-Error "OurVid.exe tidak menutup sendiri (macet)"; exit 1 }
+          if (-not (Test-Path $out)) { Write-Error "OurVid.exe gagal terbuka"; exit 1 }
+          $r = Get-Content $out -Raw | ConvertFrom-Json
+          Get-Content $out
+          if ($r.brand -ne "OurVid") { Write-Error "Tampilan tidak termuat"; exit 1 }
+          if (-not $r.api_ready) { Write-Error "Jembatan Python-tampilan tidak siap"; exit 1 }
+          if (-not ($r.tools.'yt-dlp' -and $r.tools.ffmpeg -and $r.tools.deno)) { Write-Error "Mesin download tidak lengkap"; exit 1 }
+
       - name: Buat installer (Inno Setup)
         working-directory: windows
         run: |
