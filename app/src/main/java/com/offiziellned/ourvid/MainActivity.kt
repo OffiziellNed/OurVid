@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.offiziellned.ourvid.ui.ActivationScreen
 import com.offiziellned.ourvid.ui.Dashboard
 import com.offiziellned.ourvid.ui.OV
 import com.offiziellned.ourvid.ui.Splash
@@ -57,15 +58,28 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun OurVidRoot(sharedLink: String?, onSharedConsumed: () -> Unit) {
     val state by Engine.state.collectAsStateWithLifecycle()
+    val license by License.state.collectAsStateWithLifecycle()
     var splashShown by rememberSaveable { mutableStateOf(false) }
-    val showDashboard = splashShown && (state.ready || state.initError != null)
+
+    // splash -> (kode belum aktif? layar aktivasi) -> dashboard
+    val screen = when {
+        !splashShown || license is LicenseState.Checking -> "splash"
+        license is LicenseState.Locked -> "activation"
+        state.ready || state.initError != null -> "dashboard"
+        else -> "splash"
+    }
 
     Box(Modifier.fillMaxSize().background(OV.Bg)) {
-        Crossfade(targetState = showDashboard, animationSpec = tween(450), label = "splash") { dash ->
-            if (dash) {
-                Dashboard(state = state, sharedLink = sharedLink, onSharedConsumed = onSharedConsumed)
-            } else {
-                Splash(waiting = splashShown) { splashShown = true }
+        Crossfade(targetState = screen, animationSpec = tween(450), label = "screen") { s ->
+            when (s) {
+                "dashboard" -> Dashboard(
+                    state = state,
+                    expiryLabel = (license as? LicenseState.Active)?.let { License.formatExpiry(it.expiresAt) },
+                    sharedLink = sharedLink,
+                    onSharedConsumed = onSharedConsumed
+                )
+                "activation" -> ActivationScreen(initialMessage = (license as? LicenseState.Locked)?.message)
+                else -> Splash(waiting = splashShown) { splashShown = true }
             }
         }
     }

@@ -81,7 +81,7 @@ import com.offiziellned.ourvid.UiState
 import com.offiziellned.ourvid.VIDEO_QUALITIES
 
 @Composable
-fun Dashboard(state: UiState, sharedLink: String?, onSharedConsumed: () -> Unit) {
+fun Dashboard(state: UiState, expiryLabel: String?, sharedLink: String?, onSharedConsumed: () -> Unit) {
     val ctx = LocalContext.current
     val clipboard = LocalClipboardManager.current
 
@@ -257,7 +257,7 @@ fun Dashboard(state: UiState, sharedLink: String?, onSharedConsumed: () -> Unit)
         )
 
         Text(
-            "© Offiziell Ned",
+            if (expiryLabel != null) "© Offiziell Ned · aktif $expiryLabel" else "© Offiziell Ned",
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 12.dp),

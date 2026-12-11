@@ -18,7 +18,7 @@ android {
 
     defaultConfig {
         applicationId = "com.offiziellned.ourvid"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 35
         versionCode = buildNumber
         versionName = "1.0.$buildNumber"
