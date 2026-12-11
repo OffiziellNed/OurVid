@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>OurVid</title>
+<style>
+@font-face{font-family:Outfit;src:url(fonts/outfit_regular.ttf);font-weight:400}
+@font-face{font-family:Outfit;src:url(fonts/outfit_medium.ttf);font-weight:500}
+@font-face{font-family:Outfit;src:url(fonts/outfit_semibold.ttf);font-weight:600}
+@font-face{font-family:Outfit;src:url(fonts/outfit_bold.ttf);font-weight:700}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#3F4126;color:#FBF3DA;font-family:Outfit,system-ui,sans-serif;overflow:hidden;user-select:none}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid #F7D876;outline-offset:2px}
+.app{height:100%;padding:26px 30px 28px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:26px;align-items:start;align-content:center}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.head{display:flex;align-items:center;gap:12px;height:44px}
+.head img{width:46px;height:46px}
+.brand{font-size:26px;font-weight:700;letter-spacing:-.3px}
+.grow{flex:1}
+.icon-btn{width:44px;height:44px;border:none;border-radius:14px;background:#50532F;color:#F7D876;display:flex;align-items:center;justify-content:center;transition:transform .12s,background .15s}
+.icon-btn:hover{background:#5B5E38}.icon-btn:active{transform:scale(.94)}
+.icon-btn.star{color:#D6CFAA}.icon-btn.star.on{color:#F7D876}
+h1{margin:4px 0 0;font-size:28px;line-height:1.15;font-weight:600;letter-spacing:-.5px}
+.card{background:#50532F;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.label{font-size:14px;color:#D6CFAA}
+textarea{resize:none;width:100%;height:94px;background:#3F4126;border:1px solid #6E7145;border-radius:14px;color:#FBF3DA;padding:12px 14px;font-family:inherit;font-size:15px;line-height:1.5;user-select:text}
+textarea::placeholder{color:#8C8A66}
+.row{display:flex;align-items:center;gap:10px}
+.btn{height:44px;padding:0 18px;border:none;border-radius:12px;font-size:15px;display:flex;align-items:center;gap:8px;transition:transform .12s,background .15s}
+.btn:active{transform:scale(.97)}
+.btn.yellow{background:#F7D876;color:#3F4126;font-weight:600}.btn.yellow:hover{background:#fbe39a}
+.btn.line{background:transparent;color:#F7D876;border:1px solid #7C7F50;padding:0 16px}.btn.line:hover{background:rgba(247,216,118,.08)}
+.sites{font-size:13px;color:#D6CFAA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{display:flex;flex-direction:column;gap:6px;padding:0 4px}
+.prog-top{display:flex;justify-content:space-between;font-size:13px}
+.prog-top span:first-child{color:#D6CFAA}.prog-top b{color:#F7D876}
+.bar{height:6px;border-radius:6px;background:#50532F;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:6px;background:#F7D876;transition:width .25s}
+.status{height:60px;background:#50532F;border-radius:18px;padding:0 18px;display:flex;align-items:center;gap:10px;font-size:15px}
+.status .msg{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#D6CFAA}
+.status .msg.strong{color:#FBF3DA;font-weight:600}
+.status .ok{width:30px;height:30px;border-radius:15px;background:#F7D876;color:#3F4126;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.small{height:34px;padding:0 14px;border:1px solid #7C7F50;border-radius:10px;background:transparent;color:#F7D876;font-size:14px;flex-shrink:0}
+.small:hover{background:rgba(247,216,118,.08)}
+.side{background:#50532F;border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:16px;width:380px;height:449px}
+.seg{background:#3F4126;border-radius:16px;padding:4px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.seg button{height:46px;border:none;border-radius:12px;font-size:15px;font-weight:600;background:transparent;color:#FBF3DA;transition:background .15s}
+.seg button.on{background:#F7D876;color:#3F4126}
+.q-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#D6CFAA}
+.legend{display:flex;align-items:center;gap:6px;font-size:12px}
+.legend i{width:14px;height:10px;border:1.5px dashed #8C8A66;border-radius:4px;display:inline-block}
+.qs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.qs button{height:42px;border-radius:12px;font-size:14px;font-weight:500;background:#3F4126;border:1.5px solid #3F4126;color:#FBF3DA;transition:transform .12s}
+.qs button:active{transform:scale(.95)}
+.qs button.on{background:#5E5A2E;border-color:#F7D876;color:#F7D876}
+.qs button:disabled{background:transparent;border:1.5px dashed #6E7145;color:#8C8A66;text-decoration:line-through;cursor:not-allowed}
+.opt{height:50px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #62653C}
+.opt:last-child{border-bottom:none}
+.opt .t{flex:1;min-width:0;font-size:15px;display:flex;flex-direction:column}
+.opt .t small{font-size:12px;color:#D6CFAA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.switch{width:52px;height:32px;border:none;border-radius:16px;padding:3px;display:flex;background:#3F4126;justify-content:flex-start;flex-shrink:0}
+.switch span{width:26px;height:26px;border-radius:13px;background:#A9A57F;transition:all .15s}
+.switch.on{background:#F7D876;justify-content:flex-end}.switch.on span{background:#3F4126}
+.main{margin-top:auto;height:60px;border-radius:18px;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;background:#F7D876;border:2px solid #F7D876;color:#3F4126;transition:transform .12s,background .15s}
+.main:hover{background:#fbe39a}.main:active{transform:scale(.98)}
+.main.cancel{background:transparent;color:#F7D876}
+.main:disabled{opacity:.5;cursor:default}
+.overlay{position:fixed;inset:0;background:rgba(20,21,12,.72);display:none;align-items:center;justify-content:center;z-index:10}
+.overlay.show{display:flex;animation:fade .15s ease-out}
+.dialog{width:420px;background:#3F4126;border:1px solid #6E7145;border-radius:24px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:pop .18s ease-out}
+.dialog img{width:56px;height:56px}
+.dialog .title{font-size:22px;font-weight:600}
+.dialog .sub{font-size:14px;color:#D6CFAA}
+.code-row{width:100%;display:flex;gap:8px;margin-top:8px}
+.code-row input{flex:1;min-width:0;height:52px;background:#50532F;border:1px solid #6E7145;border-radius:14px;color:#FBF3DA;padding:0 14px;font-family:inherit;font-size:16px;font-weight:600;letter-spacing:1px;text-transform:uppercase;user-select:text}
+.code-row input::placeholder{color:#8C8A66;font-weight:400}
+.code-row input.err{border-color:#F7D876}
+.err-msg{width:100%;font-size:13px;color:#FBF3DA;display:none;gap:8px;align-items:flex-start}
+.err-msg.show{display:flex}
+.two{width:100%;display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:8px}
+.two button,.full{height:54px;border-radius:16px;font-size:16px;font-weight:700}
+.ghost{border:1.5px solid #7C7F50;background:transparent;color:#FBF3DA;font-weight:600 !important}
+.solid{border:none;background:#F7D876;color:#3F4126}
+.solid:disabled{opacity:.6}
+.full{width:100%;border:none;background:#F7D876;color:#3F4126;margin-top:8px}
+.sub-star{width:56px;height:56px;border-radius:28px;background:#F7D876;color:#3F4126;display:flex;align-items:center;justify-content:center}
+.pkg{font-size:36px;font-weight:700;color:#F7D876;line-height:1.1}
+.left-box{width:100%;background:#50532F;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.left-box .l{display:flex;align-items:baseline}
+.left-box .l span{flex:1;font-size:14px;color:#D6CFAA}
+.left-box .l b{font-size:22px}
+.left-box .bar{height:10px;background:#3F4126}
+.note{font-size:12px;color:#D6CFAA;margin-top:4px}
+.splash{position:fixed;inset:0;background:#3F4126;display:flex;align-items:center;justify-content:center;z-index:20;transition:opacity .45s}
+.splash img{width:104px;height:104px;animation:logo .7s ease-out both}
+.splash.hide{opacity:0;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#50532F;border:1px solid #6E7145;color:#FBF3DA;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+.toast.show{opacity:1}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+@keyframes logo{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="col">
+    <div class="head">
+      <img src="logo.png" alt="Logo OurVid">
+      <div class="brand">OurVid</div>
+      <div class="grow"></div>
+      <button class="icon-btn star" id="starBtn" aria-label="Aktivasi OurVid" title="Langganan">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path id="starPath" d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"></path></svg>
+      </button>
+      <button class="icon-btn" id="folderBtn" aria-label="Buka folder hasil download" title="Buka folder hasil download">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+      </button>
+    </div>
+
+    <h1>Mau simpan apa hari ini?</h1>
+
+    <div class="card">
+      <label class="label" for="links">Link video atau lagu (boleh lebih dari satu, satu per baris)</label>
+      <textarea id="links" placeholder="https://" spellcheck="false"></textarea>
+      <div class="row">
+        <button class="btn yellow" id="pasteBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"></rect><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"></path></svg>
+          Tempel
+        </button>
+        <button class="btn line" id="clearBtn">Kosongkan</button>
+        <div class="grow"></div>
+        <span class="sites" id="sites">YouTube · Instagram · TikTok · X · Facebook</span>
+      </div>
+    </div>
+
+    <div class="prog" aria-live="polite">
+      <div class="prog-top"><span>Proses download</span><b id="pct">0%</b></div>
+      <div class="bar"><i id="barFill"></i></div>
+    </div>
+
+    <div class="status" id="status">
+      <svg id="stIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F7D876" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4l3 2"></path></svg>
+      <span class="ok" id="stOk" style="display:none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
+      <span class="msg" id="stMsg">Tempel link lalu klik Download</span>
+      <button class="small" id="stBtn" style="display:none">Buka</button>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="seg" role="tablist">
+      <button id="mVideo" class="on" role="tab">Video MP4</button>
+      <button id="mAudio" role="tab">Musik MP3</button>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div class="q-head"><span>Kualitas</span><span class="legend" id="legend" style="visibility:hidden"><i></i><span id="legendText">tidak tersedia</span></span></div>
+      <div class="qs" id="qs" role="radiogroup" aria-label="Kualitas"></div>
+    </div>
+
+    <div style="display:flex;flex-direction:column">
+      <div class="opt">
+        <div class="t">Satu playlist / profil penuh</div>
+        <button class="switch" id="plSwitch" role="switch" aria-checked="false" aria-label="Download satu playlist atau profil penuh"><span></span></button>
+      </div>
+      <div class="opt">
+        <div class="t">Login (cookies.txt)<small id="ckInfo" style="display:none">cookies.txt terpasang</small></div>
+        <button class="small" id="ckBtn">Pilih file</button>
+      </div>
+      <div class="opt">
+        <div class="t">Simpan ke<small id="saveDir">…</small></div>
+        <button class="small" id="dirBtn">Ubah</button>
+      </div>
+    </div>
+
+    <button class="main" id="mainBtn">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="M7 10l5 5 5-5"></path><path d="M5 20h14"></path></svg>
+      <span id="mainLabel">Download</span>
+    </button>
+  </div>
+</div>
+
+<!-- Kotak aktivasi -->
+<div class="overlay" id="actOverlay" role="dialog" aria-modal="true" aria-label="Aktivasi OurVid">
+  <div class="dialog">
+    <img src="logo.png" alt="">
+    <div class="title">Aktivasi OurVid</div>
+    <div class="sub">Masukkan kode aktivasi</div>
+    <div class="code-row">
+      <input id="codeInput" placeholder="OV-XXXX-XXXX-XXXX" maxlength="24" aria-label="Kode aktivasi" spellcheck="false" autocomplete="off">
+      <button class="small" id="codePaste" style="height:52px;border-radius:14px">Tempel</button>
+    </div>
+    <div class="err-msg" id="codeErr"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F7D876" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink:0"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16.5v.5"></path></svg><span id="codeErrText"></span></div>
+    <div class="two">
+      <button class="ghost" id="actLater">Nanti</button>
+      <button class="solid" id="actGo">Aktifkan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Board langganan -->
+<div class="overlay" id="subOverlay" role="dialog" aria-modal="true" aria-label="Langganan OurVid">
+  <div class="dialog" style="width:400px;gap:8px">
+    <div class="sub-star"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"></path></svg></div>
+    <div class="sub" style="margin-top:4px">Subscribe</div>
+    <div class="pkg" id="subPkg">30 hari</div>
+    <div class="left-box" id="subBox">
+      <div class="l"><span>Sisa waktu</span><b id="subLeft">-</b></div>
+      <div class="bar"><i id="subBar"></i></div>
+      <div class="sub" id="subUntil" style="font-size:13px"></div>
+    </div>
+    <div class="note" id="subNote">Dihitung dari waktu server, bukan jam PC.</div>
+    <button class="full" id="subClose">Tutup</button>
+  </div>
+</div>
+
+<div class="splash" id="splash"><img src="logo.png" alt="OurVid"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const Q = {
+  video: [['Terbaik', null], ['1080p', 1080], ['720p', 720], ['480p', 480]],
+  audio: [['320k', 320], ['256k', 256], ['192k', 192], ['128k', 128]],
+};
+const S = { mode: 'video', quality: 0, playlist: false, maxHeight: null, checking: false, phase: 'idle',
+            license: { active: false }, afterActivate: null, checkTimer: null, checkedUrl: null };
+
+const api = () => window.pywebview.api;
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function available(i) {
+  if (S.mode !== 'video') return true;
+  const h = Q.video[i][1];
+  return !h || S.maxHeight == null || h <= S.maxHeight;
+}
+
+function renderQualities() {
+  const box = $('qs'); box.innerHTML = '';
+  let anyOff = false;
+  if (!available(S.quality)) S.quality = 0;
+  Q[S.mode].forEach(([label], i) => {
+    const b = document.createElement('button');
+    const ok = available(i);
+    if (!ok) anyOff = true;
+    b.textContent = label; b.disabled = !ok;
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(i === S.quality));
+    if (!ok) b.setAttribute('aria-label', label + ', tidak tersedia');
+    if (i === S.quality) b.classList.add('on');
+    b.onclick = () => { S.quality = i; renderQualities(); saveSettings(); };
+    box.appendChild(b);
+  });
+  $('legendText').textContent = S.checking ? 'mengecek kualitas…' : 'tidak tersedia';
+  $('legend').style.visibility = (anyOff || (S.checking && S.mode === 'video')) ? 'visible' : 'hidden';
+}
+
+function renderMode() {
+  $('mVideo').classList.toggle('on', S.mode === 'video');
+  $('mAudio').classList.toggle('on', S.mode === 'audio');
+  renderQualities();
+}
+
+function renderPlaylist() {
+  $('plSwitch').classList.toggle('on', S.playlist);
+  $('plSwitch').setAttribute('aria-checked', String(S.playlist));
+}
+
+function renderCookies(has) {
+  $('ckInfo').style.display = has ? 'block' : 'none';
+  $('ckBtn').textContent = has ? 'Hapus' : 'Pilih file';
+  $('ckBtn').dataset.has = has ? '1' : '';
+}
+
+function renderLicense(l) {
+  S.license = l || { active: false };
+  const on = !!S.license.active;
+  $('starBtn').classList.toggle('on', on);
+  $('starPath').setAttribute('fill', on ? 'currentColor' : 'none');
+  $('starBtn').setAttribute('aria-label', on ? 'Langganan aktif' : 'Aktivasi OurVid');
+  if ($('subOverlay').classList.contains('show')) {
+    if (on) fillSubscription(); else { closeOverlay('subOverlay'); }
+  }
+}
+
+function setProgress(pct) {
+  const p = Math.max(0, Math.min(100, Math.round(pct)));
+  $('pct').textContent = p + '%';
+  $('barFill').style.width = p + '%';
+}
+
+function setStatus(kind, text) {
+  const msg = $('stMsg');
+  $('stIcon').style.display = kind === 'done' ? 'none' : 'block';
+  $('stIcon').innerHTML = kind === 'downloading'
+    ? '<path d="M12 4v11"></path><path d="M7 10l5 5 5-5"></path><path d="M5 20h14"></path>'
+    : '<circle cx="12" cy="12" r="9"></circle><path d="M12 8v4l3 2"></path>';
+  $('stOk').style.display = kind === 'done' ? 'flex' : 'none';
+  $('stBtn').style.display = kind === 'done' ? 'block' : 'none';
+  msg.classList.toggle('strong', kind === 'downloading' || kind === 'done');
+  msg.textContent = text;
+}
+
+function setPhase(phase) {
+  S.phase = phase;
+  const dl = phase === 'downloading';
+  $('mainBtn').classList.toggle('cancel', dl);
+  $('mainLabel').textContent = dl ? 'Batal' : 'Download';
+}
+
+function saveSettings() {
+  api().save_settings({ mode: S.mode, quality: S.quality, playlist: S.playlist });
+}
+
+// --- cek kualitas link pertama
+function scheduleCheck() {
+  clearTimeout(S.checkTimer);
+  const first = $('links').value.split('\n').map(s => s.trim()).find(Boolean) || '';
+  if (!first.startsWith('http')) { S.maxHeight = null; S.checking = false; S.checkedUrl = null; renderQualities(); $('sites').textContent = 'YouTube · Instagram · TikTok · X · Facebook'; return; }
+  if (first === S.checkedUrl) return;
+  S.checkTimer = setTimeout(async () => {
+    S.checking = true; S.maxHeight = null; renderQualities();
+    const r = await api().check_link(first);
+    if (($('links').value.split('\n').map(s => s.trim()).find(Boolean) || '') !== first) return;
+    S.checking = false; S.checkedUrl = first;
+    S.maxHeight = r && r.ok ? r.max_height : null;
+    $('sites').textContent = (r && r.title) ? r.title : 'YouTube · Instagram · TikTok · X · Facebook';
+    renderQualities();
+  }, 700);
+}
+
+// --- overlay
+function openOverlay(id) { $(id).classList.add('show'); }
+function closeOverlay(id) { $(id).classList.remove('show'); }
+
+function openActivation(afterActivate, message) {
+  S.afterActivate = afterActivate || null;
+  $('codeInput').value = (S.license && S.license.code) || '';
+  showCodeError(message || (S.license && S.license.message) || '');
+  openOverlay('actOverlay');
+  setTimeout(() => $('codeInput').focus(), 50);
+}
+
+function showCodeError(text) {
+  $('codeErrText').textContent = text || '';
+  $('codeErr').classList.toggle('show', !!text);
+  $('codeInput').classList.toggle('err', !!text);
+}
+
+async function doActivate() {
+  const code = $('codeInput').value;
+  if (!code.trim()) { showCodeError('Masukkan kode aktivasi dulu.'); return; }
+  $('actGo').disabled = true; $('actGo').textContent = 'Mengecek…'; showCodeError('');
+  const r = await api().activate(code);
+  $('actGo').disabled = false; $('actGo').textContent = 'Aktifkan';
+  if (r.ok) {
+    renderLicense(r.license);
+    closeOverlay('actOverlay');
+    toast('OurVid aktif. Selamat mengunduh!');
+    const next = S.afterActivate; S.afterActivate = null;
+    if (next === 'download') startDownload(); else if (next === 'star') openSubscription();
+  } else showCodeError(r.message);
+}
+
+function fillSubscription() {
+  const l = S.license;
+  $('subPkg').textContent = l.package || '-';
+  if (l.remaining == null) {
+    $('subLeft').textContent = 'Selamanya'; $('subBar').style.width = '100%'; $('subUntil').textContent = '';
+  } else {
+    $('subLeft').textContent = l.remaining + ' hari';
+    const frac = l.duration ? Math.max(0, Math.min(1, l.remaining / l.duration)) : 1;
+    $('subBar').style.width = Math.round(frac * 100) + '%';
+    $('subUntil').textContent = l.expires_label ? 'Berlaku sampai ' + l.expires_label : '';
+  }
+}
+
+async function openSubscription() {
+  fillSubscription(); openOverlay('subOverlay');
+  $('subNote').textContent = 'Memperbarui dari server…';
+  const l = await api().license(true);
+  renderLicense(l);
+  $('subNote').textContent = 'Dihitung dari waktu server, bukan jam PC.';
+  if (!l.active) openActivation(null, l.message);
+}
+
+// --- download
+async function startDownload() {
+  const links = $('links').value;
+  if (!links.trim()) { toast('Tempel link dulu.'); $('links').focus(); return; }
+  const r = await api().download({ links, mode: S.mode, quality: S.quality, playlist: S.playlist });
+  if (r.need_activation) { openActivation('download'); return; }
+  if (!r.ok) { toast(r.message || 'Download gagal dimulai.'); return; }
+  setPhase('downloading'); setProgress(0);
+  setStatus('downloading', 'Menyiapkan…');
+}
+
+window.ov = {
+  onProgress(pct, text) { setProgress(pct); setStatus('downloading', text); },
+  onFinished(kind, message) {
+    setPhase('idle');
+    if (kind === 'done') {
+      setProgress(100);
+      setStatus('done', 'Selesai · tersimpan di ' + shortDir($('saveDir').dataset.full || ''));
+      if (message) toast(message);
+    } else if (kind === 'cancelled') {
+      setProgress(0); setStatus('idle', 'Dibatalkan. Tempel link lalu klik Download');
+    } else {
+      setProgress(0); setStatus('idle', message || 'Download gagal. Coba lagi.');
+    }
+  },
+  onLicense(l) { renderLicense(l); },
+};
+
+function shortDir(p) {
+  if (!p) return 'folder OurVid';
+  const parts = p.split(/[\\/]/).filter(Boolean);
+  return parts.length > 2 ? parts.slice(-2).join('\\') : p;
+}
+
+function renderSaveDir(p) {
+  $('saveDir').textContent = p; $('saveDir').title = p; $('saveDir').dataset.full = p;
+}
+
+// --- tombol
+$('pasteBtn').onclick = async () => {
+  const t = (await api().paste() || '').trim();
+  if (!t) { toast('Clipboard kosong.'); return; }
+  const ta = $('links');
+  ta.value = ta.value.trim() ? ta.value.replace(/\s*$/, '') + '\n' + t : t;
+  scheduleCheck();
+};
+$('clearBtn').onclick = () => { $('links').value = ''; scheduleCheck(); };
+$('links').addEventListener('input', scheduleCheck);
+$('mVideo').onclick = () => { S.mode = 'video'; S.quality = 0; renderMode(); saveSettings(); };
+$('mAudio').onclick = () => { S.mode = 'audio'; S.quality = 0; renderMode(); saveSettings(); };
+$('plSwitch').onclick = () => { S.playlist = !S.playlist; renderPlaylist(); saveSettings(); };
+$('ckBtn').onclick = async () => {
+  if ($('ckBtn').dataset.has) { await api().clear_cookies(); renderCookies(false); toast('cookies.txt dihapus.'); return; }
+  const r = await api().choose_cookies();
+  if (r.ok) { renderCookies(true); toast('cookies.txt terpasang.'); } else if (r.message) toast(r.message);
+};
+$('dirBtn').onclick = async () => { const p = await api().choose_folder(); if (p) { renderSaveDir(p); toast('Folder simpan diganti.'); } };
+$('folderBtn').onclick = () => api().open_folder();
+$('stBtn').onclick = () => api().open_folder();
+$('starBtn').onclick = () => S.license.active ? openSubscription() : openActivation('star');
+$('mainBtn').onclick = () => {
+  if (S.phase === 'downloading') { api().cancel(); return; }
+  if (!S.license.active) { openActivation('download'); return; }
+  startDownload();
+};
+$('actLater').onclick = () => closeOverlay('actOverlay');
+$('actGo').onclick = doActivate;
+$('codeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') doActivate(); });
+$('codePaste').onclick = async () => { const t = (await api().paste() || '').trim(); if (t) $('codeInput').value = t.toUpperCase().slice(0, 24); };
+$('subClose').onclick = () => closeOverlay('subOverlay');
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { closeOverlay('actOverlay'); closeOverlay('subOverlay'); }
+});
+
+// --- mulai
+window.addEventListener('pywebviewready', async () => {
+  const st = await api().init();
+  S.mode = st.settings.mode === 'audio' ? 'audio' : 'video';
+  S.quality = Number(st.settings.quality) || 0;
+  S.playlist = !!st.settings.playlist;
+  renderSaveDir(st.settings.save_dir);
+  renderCookies(st.has_cookies);
+  renderMode(); renderPlaylist(); renderLicense(st.license);
+  if (!st.tools_ok) setStatus('idle', 'Mesin download tidak ditemukan. Instal ulang OurVid.');
+  setTimeout(() => $('splash').classList.add('hide'), 900);
+});
+renderMode();
+</script>
+</body>
+</html>

@@ -6,3 +6,8 @@ local.properties
 *.jks
 *.keystore
 .DS_Store
+windows/build/
+windows/dist/
+windows/tools/
+windows/*.spec
+out/
