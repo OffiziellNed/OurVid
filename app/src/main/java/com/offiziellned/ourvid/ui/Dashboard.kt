@@ -73,6 +73,8 @@ import com.offiziellned.ourvid.AUDIO_QUALITIES
 import com.offiziellned.ourvid.DownloadRequest
 import com.offiziellned.ourvid.DownloadService
 import com.offiziellned.ourvid.Engine
+import com.offiziellned.ourvid.License
+import com.offiziellned.ourvid.LicenseState
 import com.offiziellned.ourvid.Mode
 import com.offiziellned.ourvid.Phase
 import com.offiziellned.ourvid.Quality
@@ -81,7 +83,7 @@ import com.offiziellned.ourvid.UiState
 import com.offiziellned.ourvid.VIDEO_QUALITIES
 
 @Composable
-fun Dashboard(state: UiState, expiryLabel: String?, sharedLink: String?, onSharedConsumed: () -> Unit) {
+fun Dashboard(state: UiState, license: LicenseState, sharedLink: String?, onSharedConsumed: () -> Unit) {
     val ctx = LocalContext.current
     val clipboard = LocalClipboardManager.current
 
@@ -90,6 +92,8 @@ fun Dashboard(state: UiState, expiryLabel: String?, sharedLink: String?, onShare
     var qIndex by rememberSaveable { mutableIntStateOf(0) }
     var playlist by rememberSaveable { mutableStateOf(false) }
     var hasCookies by remember { mutableStateOf(Engine.cookieFile(ctx).exists()) }
+    var showActivation by remember { mutableStateOf(false) }
+    val expiryLabel = (license as? LicenseState.Active)?.let { License.formatExpiry(it.expiresAt) }
 
     LaunchedEffect(hasCookies) { Engine.currentCookies = if (hasCookies) Engine.cookieFile(ctx) else null }
     LaunchedEffect(sharedLink) {
@@ -147,7 +151,7 @@ fun Dashboard(state: UiState, expiryLabel: String?, sharedLink: String?, onShare
         }
     }
 
-    fun onDownload() {
+    fun startWithPermissions() {
         val needed = mutableListOf<String>()
         if (Build.VERSION.SDK_INT <= 28 && !granted(ctx, Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
             needed += Manifest.permission.WRITE_EXTERNAL_STORAGE
@@ -156,6 +160,23 @@ fun Dashboard(state: UiState, expiryLabel: String?, sharedLink: String?, onShare
             needed += Manifest.permission.POST_NOTIFICATIONS
         }
         if (needed.isEmpty()) launchDownload() else permLauncher.launch(needed.toTypedArray())
+    }
+
+    // Tap Download: kalau HP belum aktif, minta kode dulu. Setelah kode benar, download langsung jalan.
+    fun onDownload() {
+        if (license is LicenseState.Active) startWithPermissions() else showActivation = true
+    }
+
+    if (showActivation) {
+        ActivationDialog(
+            initialMessage = (license as? LicenseState.Locked)?.message,
+            initialCode = License.storedCode(ctx),
+            onDismiss = { showActivation = false },
+            onActivated = {
+                showActivation = false
+                startWithPermissions()
+            }
+        )
     }
 
     Column(

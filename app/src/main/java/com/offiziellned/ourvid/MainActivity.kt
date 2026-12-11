@@ -19,7 +19,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.offiziellned.ourvid.ui.ActivationScreen
 import com.offiziellned.ourvid.ui.Dashboard
 import com.offiziellned.ourvid.ui.OV
 import com.offiziellned.ourvid.ui.Splash
@@ -61,24 +60,18 @@ private fun OurVidRoot(sharedLink: String?, onSharedConsumed: () -> Unit) {
     val license by License.state.collectAsStateWithLifecycle()
     var splashShown by rememberSaveable { mutableStateOf(false) }
 
-    // splash -> (kode belum aktif? layar aktivasi) -> dashboard
-    val screen = when {
-        !splashShown || license is LicenseState.Checking -> "splash"
-        license is LicenseState.Locked -> "activation"
-        state.ready || state.initError != null -> "dashboard"
-        else -> "splash"
-    }
+    // splash -> dashboard. Kode aktivasi diminta saat tap Download.
+    val screen = if (splashShown && (state.ready || state.initError != null)) "dashboard" else "splash"
 
     Box(Modifier.fillMaxSize().background(OV.Bg)) {
         Crossfade(targetState = screen, animationSpec = tween(450), label = "screen") { s ->
             when (s) {
                 "dashboard" -> Dashboard(
                     state = state,
-                    expiryLabel = (license as? LicenseState.Active)?.let { License.formatExpiry(it.expiresAt) },
+                    license = license,
                     sharedLink = sharedLink,
                     onSharedConsumed = onSharedConsumed
                 )
-                "activation" -> ActivationScreen(initialMessage = (license as? LicenseState.Locked)?.message)
                 else -> Splash(waiting = splashShown) { splashShown = true }
             }
         }

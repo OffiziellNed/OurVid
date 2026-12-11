@@ -97,6 +97,9 @@ object License {
         }
     }
 
+    /** Kode yang tersimpan di HP (untuk mengisi otomatis kotak aktivasi). */
+    fun storedCode(ctx: Context): String? = prefs(ctx).getString(K_CODE, null)
+
     fun formatExpiry(expiresAt: Instant?): String =
         if (expiresAt == null) "seumur hidup"
         else "s/d " + DateTimeFormatter.ofPattern("d MMM yyyy", Locale("id", "ID"))
