@@ -11,3 +11,4 @@ windows/dist/
 windows/tools/
 windows/*.spec
 out/
+__pycache__/
