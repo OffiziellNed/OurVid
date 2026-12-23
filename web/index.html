@@ -78,7 +78,7 @@ textarea::placeholder{color:#8C8A66}
 .b-err span{color:#FBF3DA;font-size:15px}
 .board.done .run,.board.err .run{display:none}
 .board.done .b-done{display:flex}.board.err .b-err{display:flex}
-.board:not(.done) .on-done,.board:not(.err) .on-err{display:none}
+.board:not(.done) .on-done,.board:not(.err) .on-err,.board:not(.done):not(.err) .back{display:none}
 /* dialog */
 .overlay{position:fixed;inset:0;background:rgba(20,21,12,.75);display:none;align-items:center;justify-content:center;z-index:30;padding:20px}
 .overlay.show{display:flex;animation:fade .15s ease-out}
@@ -174,7 +174,7 @@ textarea::placeholder{color:#8C8A66}
     <button class="b-btn outline run" id="bCancel">Batal</button>
     <button class="b-btn solid on-done" id="bSave">Simpan ke Foto</button>
     <button class="b-btn solid on-err" id="bDirect" style="display:none">Buka langsung di Safari</button>
-    <button class="b-btn outline on-done on-err" id="bBack">Kembali</button>
+    <button class="b-btn outline back" id="bBack">Kembali</button>
   </div>
 </div>
 
