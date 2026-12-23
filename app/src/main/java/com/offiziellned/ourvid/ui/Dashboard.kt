@@ -106,9 +106,10 @@ fun Dashboard(state: UiState, license: LicenseState, sharedLink: String?, onShar
     }
     LaunchedEffect(link) { Engine.checkLink(link) }
 
-    val qualities = if (mode == Mode.VIDEO) VIDEO_QUALITIES else AUDIO_QUALITIES
+    val qualities = if (mode == Mode.AUDIO) AUDIO_QUALITIES else VIDEO_QUALITIES
     val infoFresh = state.checkedUrl != null && state.checkedUrl == link.trim()
     fun isAvailable(q: Quality): Boolean {
+        if (mode != Mode.VIDEO) return true
         val h = q.height ?: return true
         val max = state.maxHeight ?: return true
         return !infoFresh || h <= max
@@ -240,10 +241,26 @@ fun Dashboard(state: UiState, license: LicenseState, sharedLink: String?, onShar
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 SegButton("Video", R.drawable.ic_video, mode == Mode.VIDEO) { mode = Mode.VIDEO; qIndex = 0 }
-                SegButton("Musik MP3", R.drawable.ic_music, mode == Mode.AUDIO) { mode = Mode.AUDIO; qIndex = 0 }
+                SegButton("Foto", R.drawable.ic_photo, mode == Mode.PHOTO) { mode = Mode.PHOTO; qIndex = 0 }
+                SegButton("MP3", R.drawable.ic_music, mode == Mode.AUDIO) { mode = Mode.AUDIO; qIndex = 0 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (mode == Mode.PHOTO) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Foto", fontFamily = Outfit, fontSize = 13.sp, color = OV.Muted)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(OV.Surface)
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(painterResource(R.drawable.ic_photo), null, tint = OV.Yellow, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text("Ukuran asli (JPG) · semua slide ikut", fontFamily = Outfit, fontSize = 14.sp, color = OV.Cream)
+                }
+            } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Kualitas", fontFamily = Outfit, fontSize = 13.sp, color = OV.Muted)
                     Spacer(Modifier.weight(1f))
@@ -341,7 +358,7 @@ private fun LinkCard(link: String, onLinkChange: (String) -> Unit, onPaste: () -
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("Link video atau lagu", fontFamily = Outfit, fontSize = 13.sp, color = OV.Muted)
+        Text("Link video, foto, atau lagu", fontFamily = Outfit, fontSize = 13.sp, color = OV.Muted)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
@@ -609,7 +626,24 @@ private fun StatusCard(state: UiState, onOpenFile: () -> Unit, onDismiss: () -> 
                     SmallButton("Tutup", onClick = onDismiss)
                 }
             }
-            else -> IconLine(R.drawable.ic_clock, "Siap. Tempel link lalu tekan Download.")
+            state.lastSummary != null -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(32.dp).clip(CircleShape).background(OV.Yellow),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(painterResource(R.drawable.ic_check), null, tint = OV.Bg, modifier = Modifier.size(18.dp))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        state.lastSummary, fontFamily = Outfit, fontSize = 13.sp, color = OV.Cream,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    SmallButton("Buka", onClick = onOpenFile)
+                }
+            }
+            else -> IconLine(R.drawable.ic_clock, "Tempel link lalu tap Download")
         }
     }
 }

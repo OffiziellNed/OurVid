@@ -22,7 +22,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File
 import kotlin.coroutines.resume
 
-enum class Mode { VIDEO, AUDIO }
+enum class Mode { VIDEO, PHOTO, AUDIO }
 enum class Phase { IDLE, DOWNLOADING, DONE, ERROR }
 
 /** Satu pilihan kualitas. [height] untuk video (null = terbaik), [kbps] untuk musik. */
@@ -58,7 +58,14 @@ data class UiState(
     val detail: String = "",
     val errorMessage: String? = null,
     val savedUri: Uri? = null,
-    val savedCount: Int = 0
+    val savedCount: Int = 0,
+    // Untuk board download
+    val dlMode: Mode = Mode.VIDEO,
+    val badge: String = "",
+    val boardTitle: String? = null,
+    val boardUploader: String? = null,
+    /** Ringkasan download terakhir, tampil di dashboard setelah kembali dari board. */
+    val lastSummary: String? = null
 )
 
 object Engine {
@@ -155,6 +162,13 @@ object Engine {
         _state.update { it.copy(phase = Phase.IDLE, progress = 0f, detail = "", errorMessage = null) }
     }
 
+    /** Dari board download kembali ke dashboard (ringkasan + tombol Buka tetap ada). */
+    fun backToDashboard() {
+        _state.update { it.copy(phase = Phase.IDLE, progress = 0f, detail = "", errorMessage = null) }
+    }
+
+    private fun modeName(m: Mode) = when (m) { Mode.VIDEO -> "Video"; Mode.PHOTO -> "Foto"; Mode.AUDIO -> "MP3" }
+
     fun cancel() {
         cancelled = true
         YoutubeDL.getInstance().destroyProcessById(PROCESS_ID)
@@ -164,29 +178,54 @@ object Engine {
     suspend fun runDownload(ctx: Context, req: DownloadRequest, onProgress: (Float, String) -> Unit) {
         cancelled = false
         val work = File(ctx.cacheDir, "work").apply { deleteRecursively(); mkdirs() }
+        val fresh = _state.value.checkedUrl == req.url.trim()
         _state.update {
-            it.copy(phase = Phase.DOWNLOADING, progress = 0f, detail = "Menyiapkan…", errorMessage = null, savedUri = null)
+            it.copy(
+                phase = Phase.DOWNLOADING, progress = 0f, detail = "Menyiapkan…", errorMessage = null, savedUri = null,
+                dlMode = req.mode,
+                badge = when (req.mode) {
+                    Mode.VIDEO -> "VIDEO · ${req.quality.label.uppercase()}"
+                    Mode.AUDIO -> "MP3 · ${req.quality.label.uppercase()}"
+                    Mode.PHOTO -> "FOTO"
+                },
+                boardTitle = if (fresh) it.title else null,
+                boardUploader = null
+            )
         }
         try {
             while (!_state.value.ready) {
                 _state.value.initError?.let { throw IllegalStateException(it) }
                 delay(300)
             }
-            val r = buildRequest(req, work)
-            YoutubeDL.getInstance().execute(r, PROCESS_ID) { progress, _, line ->
-                val detail = describe(line, req.mode)
-                val p = if (progress >= 0f) progress else _state.value.progress
-                if (detail != null || progress >= 0f) {
-                    _state.update { it.copy(progress = p, detail = detail ?: it.detail) }
-                    onProgress(p, detail ?: _state.value.detail)
+            if (req.mode == Mode.PHOTO) {
+                runPhotos(req, work, onProgress)
+            } else {
+                val r = buildRequest(req, work)
+                YoutubeDL.getInstance().execute(r, PROCESS_ID) { progress, _, line ->
+                    val detail = describe(line, req.mode)
+                    val p = if (progress >= 0f) progress else _state.value.progress
+                    if (detail != null || progress >= 0f) {
+                        _state.update { it.copy(progress = p, detail = detail ?: it.detail) }
+                        onProgress(p, detail ?: _state.value.detail)
+                    }
                 }
             }
             _state.update { it.copy(progress = 100f, detail = "Menyimpan ke Download/OurVid…") }
             val saved = moveToDownloads(work)
-            if (saved.isEmpty()) throw IllegalStateException("File hasil tidak ditemukan")
+            if (saved.isEmpty()) {
+                throw IllegalStateException(
+                    if (req.mode == Mode.PHOTO) "ERROR: Tidak ada foto atau video di link ini."
+                    else "ERROR: Tidak ada video di link ini. Kalau isinya foto, pilih Foto."
+                )
+            }
             val uri = scan(ctx, saved)
+            val summary = if (saved.size > 1) "Selesai · ${saved.size} file ${modeName(req.mode)} tersimpan di Download/OurVid"
+            else "Selesai · ${modeName(req.mode)} tersimpan di Download/OurVid"
             _state.update {
-                it.copy(phase = Phase.DONE, progress = 100f, detail = "", savedUri = uri, savedCount = saved.size)
+                it.copy(
+                    phase = Phase.DONE, progress = 100f, detail = "", savedUri = uri, savedCount = saved.size,
+                    lastSummary = summary
+                )
             }
         } catch (e: Exception) {
             if (cancelled || e is YoutubeDL.CanceledException) {
@@ -218,6 +257,8 @@ object Engine {
             } else {
                 addOption("--no-playlist")
             }
+            // Slide foto di postingan Instagram dilewati, bukan menggagalkan seluruh download
+            addOption("--ignore-no-formats-error")
             req.cookies?.takeIf { it.exists() }?.let { addOption("--cookies", it.absolutePath) }
 
             when (req.mode) {
@@ -230,7 +271,7 @@ object Engine {
                     addOption("--convert-thumbnails", "jpg")
                     addOption("--add-metadata")
                 }
-                Mode.VIDEO -> {
+                Mode.PHOTO, Mode.VIDEO -> {
                     val h = req.quality.height
                     addOption(
                         "-f",
@@ -241,6 +282,130 @@ object Engine {
                     addOption("--merge-output-format", "mp4")
                 }
             }
+        }
+    }
+
+    /**
+     * Mode Foto: ambil info postingan (-J), lalu tiap slide:
+     * foto -> diunduh langsung dalam ukuran asli, video -> diunduh lewat yt-dlp (MP4).
+     */
+    private fun runPhotos(req: DownloadRequest, work: File, onProgress: (Float, String) -> Unit) {
+        val url = req.url.trim()
+        val infoReq = YoutubeDLRequest(url).apply {
+            addOption("-J")
+            addOption("--no-warnings")
+            addOption("--yes-playlist")
+            addOption("--ignore-no-formats-error")
+            req.cookies?.takeIf { it.exists() }?.let { addOption("--cookies", it.absolutePath) }
+        }
+        val out = YoutubeDL.getInstance().execute(infoReq, PROCESS_ID, null).out
+        val root = org.json.JSONObject(out.substring(out.indexOf('{')))
+        val arr = root.optJSONArray("entries")
+        val isList = arr != null
+        val entries = if (arr != null) (0 until arr.length()).mapNotNull { arr.optJSONObject(it) } else listOf(root)
+        if (entries.isEmpty()) return
+
+        val uploader = listOf("channel", "uploader_id", "uploader")
+            .map { root.optString(it, "") }.firstOrNull { it.isNotBlank() && it != "null" }
+            ?: entries[0].optString("channel", "")
+        val caption = (root.optString("description", "").takeIf { it.isNotBlank() && it != "null" }
+            ?: entries[0].optString("description", "")).lineSequence().firstOrNull { it.isNotBlank() }?.take(90)
+        val title = caption ?: root.optString("title", "").takeIf { it.isNotBlank() && it != "null" }
+        val n = entries.size
+        _state.update {
+            it.copy(
+                badge = if (n > 1) "FOTO · $n SLIDE" else "FOTO",
+                boardTitle = title ?: it.boardTitle,
+                boardUploader = uploader.takeIf { u -> u.isNotBlank() }?.let { u -> "@$u" }
+            )
+        }
+        val base = listOf(uploader, root.optString("display_id", root.optString("id", "post")))
+            .filter { it.isNotBlank() && it != "null" }.joinToString("_")
+            .replace(Regex("[^A-Za-z0-9._-]"), "_").take(80).ifBlank { "ourvid" }
+
+        entries.forEachIndexed { i, e ->
+            if (cancelled) throw YoutubeDL.CanceledException()
+            val num = (i + 1).toString().padStart(2, '0')
+            val label = if (n > 1) "Slide ${i + 1} dari $n" else "Mengunduh…"
+            fun report(frac: Float) {
+                val p = ((i + frac.coerceIn(0f, 1f)) / n * 100f)
+                _state.update { it.copy(progress = p, detail = label) }
+                onProgress(p, label)
+            }
+            report(0f)
+            val formats = e.optJSONArray("formats")
+            val hasVideo = formats != null && (0 until formats.length()).any {
+                val f = formats.optJSONObject(it)
+                f != null && f.optString("vcodec", "none") != "none"
+            }
+            if (hasVideo) {
+                val r = YoutubeDLRequest(url).apply {
+                    addOption("-o", "${work.absolutePath}/${base}_$num.%(ext)s")
+                    addOption("--no-mtime"); addOption("--newline")
+                    if (isList) { addOption("--yes-playlist"); addOption("--playlist-items", "${i + 1}") }
+                    addOption("-f", "bv*+ba/b"); addOption("-S", "res,ext:mp4:m4a")
+                    addOption("--merge-output-format", "mp4")
+                    req.cookies?.takeIf { it.exists() }?.let { addOption("--cookies", it.absolutePath) }
+                }
+                YoutubeDL.getInstance().execute(r, PROCESS_ID) { progress, _, _ ->
+                    if (progress >= 0f) report(progress / 100f)
+                }
+            } else {
+                val img = bestImage(e) ?: return@forEachIndexed
+                downloadImage(img, File(work, "${base}_$num")) { report(it) }
+            }
+            report(1f)
+        }
+    }
+
+    /** Alamat foto ukuran terbesar dari daftar thumbnails (Instagram menaruh foto aslinya di sini). */
+    private fun bestImage(e: org.json.JSONObject): String? {
+        val th = e.optJSONArray("thumbnails") ?: return e.optString("thumbnail", "").takeIf { it.startsWith("http") }
+        var best: String? = null
+        var bestW = -1
+        for (k in 0 until th.length()) {
+            val t = th.optJSONObject(k) ?: continue
+            val u = t.optString("url", "")
+            if (!u.startsWith("http")) continue
+            val w = t.optInt("width", 0).takeIf { it > 0 } ?: k // tanpa ukuran: yang terakhir dianggap terbesar
+            if (w >= bestW) { bestW = w; best = u }
+        }
+        return best
+    }
+
+    private fun downloadImage(url: String, baseFile: File, onFrac: (Float) -> Unit) {
+        val conn = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+            connectTimeout = 20000; readTimeout = 30000
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Mobile Safari/537.36")
+            setRequestProperty("Referer", "https://www.instagram.com/")
+        }
+        try {
+            if (conn.responseCode !in 200..299) throw java.io.IOException("Unable to download image (${conn.responseCode})")
+            val type = conn.contentType.orEmpty()
+            val ext = when {
+                "png" in type -> "png"
+                "webp" in type -> "webp"
+                "heic" in type -> "heic"
+                else -> "jpg"
+            }
+            val total = conn.contentLengthLong
+            val out = File(baseFile.parentFile, "${baseFile.name}.$ext")
+            conn.inputStream.use { input ->
+                out.outputStream().use { o ->
+                    val buf = ByteArray(64 * 1024)
+                    var done = 0L
+                    while (true) {
+                        if (cancelled) throw YoutubeDL.CanceledException()
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        o.write(buf, 0, n)
+                        done += n
+                        if (total > 0) onFrac(done.toFloat() / total)
+                    }
+                }
+            }
+        } finally {
+            conn.disconnect()
         }
     }
 

@@ -16,10 +16,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.offiziellned.ourvid.ui.Dashboard
+import com.offiziellned.ourvid.ui.DownloadBoard
 import com.offiziellned.ourvid.ui.OV
 import com.offiziellned.ourvid.ui.Splash
 import com.offiziellned.ourvid.ui.extractUrl
@@ -61,17 +63,25 @@ private fun OurVidRoot(sharedLink: String?, onSharedConsumed: () -> Unit) {
     var splashShown by rememberSaveable { mutableStateOf(false) }
 
     // splash -> dashboard. Kode aktivasi diminta saat tap Download.
-    val screen = if (splashShown && (state.ready || state.initError != null)) "dashboard" else "splash"
+    val screen = when {
+        !(splashShown && (state.ready || state.initError != null)) -> "splash"
+        state.phase != Phase.IDLE -> "board"   // board download: judul + progres, lalu kembali sendiri
+        else -> "dashboard"
+    }
+
+    // Pilihan di dashboard (link, Video/Foto/MP3, kualitas) tetap sama setelah kembali dari board
+    val holder = rememberSaveableStateHolder()
 
     Box(Modifier.fillMaxSize().background(OV.Bg)) {
         Crossfade(targetState = screen, animationSpec = tween(450), label = "screen") { s ->
             when (s) {
-                "dashboard" -> Dashboard(
+                "dashboard" -> holder.SaveableStateProvider("dashboard") { Dashboard(
                     state = state,
                     license = license,
                     sharedLink = sharedLink,
                     onSharedConsumed = onSharedConsumed
-                )
+                ) }
+                "board" -> DownloadBoard(state)
                 else -> Splash(waiting = splashShown) { splashShown = true }
             }
         }
