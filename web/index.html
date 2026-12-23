@@ -173,6 +173,7 @@ textarea::placeholder{color:#8C8A66}
     <div class="b-err"><span id="bErr"></span></div>
     <button class="b-btn outline run" id="bCancel">Batal</button>
     <button class="b-btn solid on-done" id="bSave">Simpan ke Foto</button>
+    <button class="b-btn solid on-err" id="bDirect" style="display:none">Buka langsung di Safari</button>
     <button class="b-btn outline on-done on-err" id="bBack">Kembali</button>
   </div>
 </div>
@@ -333,7 +334,7 @@ async function openSubscription() {
 
 // ---- board download
 function openBoard() {
-  const b = $('board'); b.classList.remove('done', 'err');
+  const b = $('board'); b.classList.remove('done', 'err'); $('bDirect').style.display = 'none';
   $('bTile').innerHTML = ICON[S.mode](64);
   $('bBadge').textContent = MODES[S.mode].badge;
   $('bHeading').textContent = 'Mengunduh ' + MODES[S.mode].name.toLowerCase();
@@ -344,7 +345,8 @@ function openBoard() {
 }
 function closeBoard() { $('board').classList.remove('show'); }
 function setPct(p) { p = Math.max(0, Math.min(100, Math.round(p))); $('bPct').textContent = p + '%'; $('bBar').style.width = p + '%'; }
-function boardError(msg) {
+function boardError(msg, direct) {
+  $('bDirect').style.display = direct ? 'block' : 'none'; S.direct = direct || null;
   $('bErr').textContent = msg; $('board').classList.add('err'); $('bHeading').textContent = 'Download gagal';
   setStatus(msg, false);
 }
@@ -363,9 +365,10 @@ async function startDownload() {
   const items = info.items, n = items.length;
   $('bTitle').textContent = info.title || 'Postingan'; $('bUp').textContent = info.uploader || '';
   if (S.mode === 'photo') $('bBadge').textContent = n > 1 ? `FOTO · ${n} SLIDE` : 'FOTO';
+  let cur = null;
   try {
     for (let i = 0; i < n; i++) {
-      const it = items[i];
+      const it = items[i]; cur = it;
       $('bDetail').textContent = n > 1 ? `File ${i + 1} dari ${n}` : 'Mengunduh…';
       const r = await fetch(it.file, { signal: ctrl.signal });
       if (!r.ok) throw new Error((await r.text().catch(() => '')) || 'Server menolak file.');
@@ -384,7 +387,8 @@ async function startDownload() {
     }
   } catch (e) {
     if (ctrl.signal.aborted) return;
-    return boardError(String(e && e.message || '').length < 120 && e.message ? e.message : 'Download terputus. Coba lagi.');
+    const m = String(e && e.message || '');
+    return boardError((m && m.length < 120 ? m : 'Download terputus.') + ' Coba buka langsung, lalu tahan dan pilih Simpan.', cur && cur.direct);
   }
   S.abort = null; setPct(100);
   const n2 = S.files.length;
@@ -424,6 +428,7 @@ $('mainBtn').onclick = startDownload;
 $('bCancel').onclick = () => { if (S.abort) S.abort.abort(); S.abort = null; closeBoard(); setStatus('Dibatalkan. Tempel link lalu tap Download'); };
 $('bBack').onclick = () => { closeBoard(); S.files = []; };
 $('bSave').onclick = saveFiles;
+$('bDirect').onclick = () => { if (S.direct) window.open(S.direct, '_blank'); };
 $('starBtn').onclick = () => licenseActive() ? openSubscription() : openActivation('star');
 $('actLater').onclick = () => closeOverlay('actOverlay');
 $('actGo').onclick = doActivate;

@@ -83,7 +83,7 @@ def cookie_file():
 def clean_name(s, limit=80):
     s = re.sub(r"[\\/:*?\"<>|\r\n\t#%&]+", " ", s or "").strip()
     s = re.sub(r"\s+", " ", s)
-    return (s[:limit].strip() or "ourvid")
+    return (s[:limit].strip(" .") or "ourvid")
 
 
 def caption_or_title(info):
@@ -198,7 +198,7 @@ def build_items(url, mode):
         u = b64(it["src"])
         exp = str(int(time.time()) + 6 * 3600)
         sig = sign(u, h, name, exp)
-        out.append({"kind": it["kind"], "name": name, "size": it["size"],
+        out.append({"kind": it["kind"], "name": name, "size": it["size"], "direct": it["src"],
                     "file": f"/api/file?u={u}&h={h}&n={urllib.request.quote(name)}&e={exp}&s={sig}"})
     return {"title": title, "uploader": f"@{uploader}" if uploader else "", "items": out}
 
