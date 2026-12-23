@@ -213,11 +213,21 @@ class handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def do_GET(self):
+        # Sama dengan POST, lewat query (?url=&mode=&code=&device=). Tetap butuh kode aktif.
+        from urllib.parse import parse_qs, urlparse
+        q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
+        q["check_only"] = q.get("check_only") == "1"
+        self._handle(q)
+
     def do_POST(self):
         try:
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0) or 0) or b"{}")
         except ValueError:
             return self._send(400, {"ok": False, "message": "Permintaan tidak valid."})
+        self._handle(body)
+
+    def _handle(self, body):
         if not SECRET:
             return self._send(500, {"ok": False, "message": "Server belum disetel (OURVID_WEB_SECRET)."})
         code = str(body.get("code") or "").strip().upper()
