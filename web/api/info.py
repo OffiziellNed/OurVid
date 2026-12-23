@@ -116,6 +116,21 @@ def best_image(e):
     return best
 
 
+def ios_audio_ok(f):
+    ac = (f.get("acodec") or "").lower()
+    return ac in ("", "none") or ac.startswith(("mp4a", "aac", "mp3", "alac"))
+
+
+def ios_ok(f):
+    """Bisa diputar di iPhone: wadah MP4/MOV, video H.264/HEVC (atau tak diketahui), suara AAC."""
+    vc = (f.get("vcodec") or "").lower()
+    if f.get("ext") not in (None, "mp4", "mov", "m4v"):
+        return False
+    if vc.startswith(("vp8", "vp9", "vp09", "av01", "av1")):
+        return False
+    return ios_audio_ok(f)
+
+
 def pick_format(e, mode):
     """Satu file utuh (tanpa ffmpeg): video yang sudah ada suaranya, atau audio saja."""
     fmts = [f for f in e.get("formats") or [] if f.get("url") and (f.get("protocol") or "https").startswith("http")
@@ -124,7 +139,7 @@ def pick_format(e, mode):
     has_a = lambda f: (f.get("acodec") or "none") != "none" or f.get("acodec") is None
     if mode == "audio":
         aud = [f for f in fmts if not has_v(f) and (f.get("acodec") or "none") != "none"]
-        aud.sort(key=lambda f: (f.get("ext") == "m4a", f.get("abr") or f.get("tbr") or 0))
+        aud.sort(key=lambda f: (ios_audio_ok(f), f.get("ext") == "m4a", f.get("abr") or f.get("tbr") or 0))
         if aud:
             return aud[-1]
         # tidak ada audio terpisah: pakai video kecil yang ada suaranya
@@ -134,7 +149,9 @@ def pick_format(e, mode):
     both = [f for f in fmts if has_v(f) and has_a(f)]
     if not both:
         both = [f for f in fmts if has_v(f)]
-    both.sort(key=lambda f: ((f.get("height") or 0), f.get("ext") == "mp4", f.get("tbr") or 0))
+    # iPhone (app Foto) hanya bisa memutar H.264/HEVC + AAC. VP9/AV1/Opus walau berkas .mp4 tetap tidak terbaca,
+    # jadi format yang cocok untuk iPhone didahulukan, baru kualitas.
+    both.sort(key=lambda f: (ios_ok(f), (f.get("height") or 0), f.get("ext") == "mp4", f.get("tbr") or 0))
     return both[-1] if both else None
 
 
@@ -183,12 +200,12 @@ def build_items(url, mode):
             kind = "audio" if mode == "audio" else "video"
             headers = {k: v for k, v in (f.get("http_headers") or e.get("http_headers") or {}).items()
                        if k.lower() in ("user-agent", "referer", "origin", "cookie")}
-            items.append({"kind": kind, "src": f["url"], "ext": ext, "headers": headers,
+            items.append({"kind": kind, "src": f["url"], "ext": ext, "headers": headers, "ios": ios_ok(f),
                           "size": f.get("filesize") or f.get("filesize_approx")})
         elif mode == "photo":
             img = best_image(e)
             if img:
-                items.append({"kind": "photo", "src": img, "ext": "jpg",
+                items.append({"kind": "photo", "src": img, "ext": "jpg", "ios": True,
                               "headers": {"Referer": "https://www.instagram.com/"}, "size": None})
     out = []
     for i, it in enumerate(items):
@@ -198,7 +215,7 @@ def build_items(url, mode):
         u = b64(it["src"])
         exp = str(int(time.time()) + 6 * 3600)
         sig = sign(u, h, name, exp)
-        out.append({"kind": it["kind"], "name": name, "size": it["size"], "direct": it["src"],
+        out.append({"kind": it["kind"], "name": name, "size": it["size"], "direct": it["src"], "ios": it["ios"],
                     "file": f"/api/file?u={u}&h={h}&n={urllib.request.quote(name)}&e={exp}&s={sig}"})
     return {"title": title, "uploader": f"@{uploader}" if uploader else "", "items": out}
 

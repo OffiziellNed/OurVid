@@ -382,7 +382,9 @@ async function startDownload() {
         setPct((i + frac) / n * 100);
         if (!total) $('bDetail').textContent = (n > 1 ? `File ${i + 1} dari ${n} · ` : '') + (got / 1048576).toFixed(1) + ' MB';
       }
-      const type = r.headers.get('content-type') || 'application/octet-stream';
+      const ext = it.name.split('.').pop().toLowerCase();
+      const type = { mp4: 'video/mp4', m4a: 'audio/mp4', mov: 'video/quicktime', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[ext]
+        || r.headers.get('content-type') || 'application/octet-stream';
       S.files.push(new File(parts, it.name, { type }));
     }
   } catch (e) {
@@ -392,8 +394,10 @@ async function startDownload() {
   }
   S.abort = null; setPct(100);
   const n2 = S.files.length;
+  const odd = items.some((x) => x.ios === false);
   $('bHeading').textContent = 'Download selesai';
   $('bSaved').textContent = n2 > 1 ? `${n2} file siap. Tap tombol di bawah untuk menyimpan.` : 'Tap tombol di bawah untuk menyimpan.';
+  if (odd) $('bSaved').textContent = 'Situs ini hanya memberi format VP9/AV1, mungkin tidak bisa diputar di app Foto.';
   $('board').classList.add('done');
   setStatus(`Selesai · ${n2 > 1 ? n2 + ' file ' : ''}${MODES[S.mode].name} siap disimpan`, true);
 }
