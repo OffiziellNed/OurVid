@@ -13,7 +13,7 @@ html,body{margin:0;height:100%;background:#3F4126;color:#FBF3DA;font-family:Outf
 button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid #F7D876;outline-offset:2px}
 .app{height:100%;padding:26px 30px 28px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:26px;align-items:start;align-content:center}
-.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0;height:449px}
 .head{display:flex;align-items:center;gap:12px;height:44px}
 .head img{width:46px;height:46px}
 .brand{font-size:26px;font-weight:700;letter-spacing:-.3px}
@@ -37,15 +37,15 @@ textarea::placeholder{color:#8C8A66}
 .prog-top span:first-child{color:#D6CFAA}.prog-top b{color:#F7D876}
 .bar{height:6px;border-radius:6px;background:#50532F;overflow:hidden}
 .bar i{display:block;height:100%;width:0;border-radius:6px;background:#F7D876;transition:width .25s}
-.status{height:60px;background:#50532F;border-radius:18px;padding:0 18px;display:flex;align-items:center;gap:10px;font-size:15px}
+.status{margin-top:auto;flex-shrink:0;height:60px;background:#50532F;border-radius:18px;padding:0 18px;display:flex;align-items:center;gap:10px;font-size:15px}
 .status .msg{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#D6CFAA}
 .status .msg.strong{color:#FBF3DA;font-weight:600}
 .status .ok{width:30px;height:30px;border-radius:15px;background:#F7D876;color:#3F4126;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .small{height:34px;padding:0 14px;border:1px solid #7C7F50;border-radius:10px;background:transparent;color:#F7D876;font-size:14px;flex-shrink:0}
 .small:hover{background:rgba(247,216,118,.08)}
 .side{background:#50532F;border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:16px;width:380px;height:449px}
-.seg{background:#3F4126;border-radius:16px;padding:4px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.seg button{height:46px;border:none;border-radius:12px;font-size:15px;font-weight:600;background:transparent;color:#FBF3DA;transition:background .15s}
+.seg{background:#3F4126;border-radius:16px;padding:4px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+.seg button{height:46px;display:flex;align-items:center;justify-content:center;gap:7px;border:none;border-radius:12px;font-size:15px;font-weight:600;background:transparent;color:#FBF3DA;transition:background .15s}
 .seg button.on{background:#F7D876;color:#3F4126}
 .q-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#D6CFAA}
 .legend{display:flex;align-items:center;gap:6px;font-size:12px}
@@ -66,6 +66,29 @@ textarea::placeholder{color:#8C8A66}
 .main:hover{background:#fbe39a}.main:active{transform:scale(.98)}
 .main.cancel{background:transparent;color:#F7D876}
 .main:disabled{opacity:.5;cursor:default}
+ .photo-info{height:42px;border-radius:12px;background:#3F4126;display:flex;align-items:center;gap:10px;padding:0 14px;font-size:14px;color:#FBF3DA}
+.photo-info small{color:#D6CFAA;font-size:13px}
+.board{width:560px;background:#3F4126;border:1px solid #6E7145;border-radius:26px;padding:26px 28px;display:flex;flex-direction:column;gap:14px;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:pop .18s ease-out}
+.b-top{display:flex;gap:16px;align-items:center}
+.b-tile{width:84px;height:84px;border-radius:22px;background:#50532F;border:1px solid #6E7145;color:#F7D876;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.b-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.badge{font-size:12px;font-weight:600;letter-spacing:.6px;color:#F7D876;background:#5E5A2E;border:1px solid #F7D876;border-radius:20px;padding:3px 10px}
+.b-title{font-size:20px;font-weight:600;line-height:1.25;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.b-up{font-size:14px;color:#D6CFAA}
+.b-row{display:flex;align-items:flex-end;gap:12px;margin-top:6px}
+.b-row .d{flex:1;min-width:0;font-size:14px;color:#D6CFAA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:6px}
+.b-row b{font-size:42px;line-height:1;color:#F7D876}
+.b-bar{height:12px;border-radius:12px;background:#50532F;overflow:hidden}
+.b-bar i{display:block;height:100%;width:0;border-radius:12px;background:#F7D876;transition:width .25s}
+.b-done{display:none;align-items:center;gap:12px;margin-top:6px}
+.b-done .ok{width:44px;height:44px;border-radius:22px;background:#F7D876;color:#3F4126;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.b-done .t{display:flex;flex-direction:column;gap:2px}.b-done .t b{font-size:20px}.b-done .t span{font-size:14px;color:#D6CFAA}
+.b-err{display:none;gap:10px;align-items:flex-start;font-size:15px;margin-top:6px}
+.board.done .b-row,.board.done .b-bar,.board.done #bCancel,.board.err .b-row,.board.err .b-bar,.board.err #bCancel{display:none}
+.board.done .b-done{display:flex}.board.err .b-err{display:flex}
+.b-btn{height:54px;border-radius:16px;font-size:17px;font-weight:700;margin-top:4px}
+#bCancel{background:transparent;border:2px solid #F7D876;color:#F7D876}
+#bBack{display:none;border:none;background:#F7D876;color:#3F4126}.board.err #bBack{display:block}
 .overlay{position:fixed;inset:0;background:rgba(20,21,12,.72);display:none;align-items:center;justify-content:center;z-index:10}
 .overlay.show{display:flex;animation:fade .15s ease-out}
 .dialog{width:420px;background:#3F4126;border:1px solid #6E7145;border-radius:24px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:pop .18s ease-out}
@@ -120,7 +143,7 @@ textarea::placeholder{color:#8C8A66}
     <h1>Mau simpan apa hari ini?</h1>
 
     <div class="card">
-      <label class="label" for="links">Link video atau lagu (boleh lebih dari satu, satu per baris)</label>
+      <label class="label" for="links">Link video, foto, atau lagu (boleh lebih dari satu, satu per baris)</label>
       <textarea id="links" placeholder="https://" spellcheck="false"></textarea>
       <div class="row">
         <button class="btn yellow" id="pasteBtn">
@@ -133,11 +156,6 @@ textarea::placeholder{color:#8C8A66}
       </div>
     </div>
 
-    <div class="prog" aria-live="polite">
-      <div class="prog-top"><span>Proses download</span><b id="pct">0%</b></div>
-      <div class="bar"><i id="barFill"></i></div>
-    </div>
-
     <div class="status" id="status">
       <svg id="stIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F7D876" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4l3 2"></path></svg>
       <span class="ok" id="stOk" style="display:none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
@@ -148,13 +166,15 @@ textarea::placeholder{color:#8C8A66}
 
   <div class="side">
     <div class="seg" role="tablist">
-      <button id="mVideo" class="on" role="tab">Video MP4</button>
-      <button id="mAudio" role="tab">Musik MP3</button>
+      <button id="mVideo" class="on" role="tab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="M16 10.5l5-3v9l-5-3"></path></svg>Video</button>
+      <button id="mPhoto" role="tab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-9 9"></path></svg>Foto</button>
+      <button id="mAudio" role="tab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="17" cy="16" r="3"></circle></svg>MP3</button>
     </div>
 
     <div style="display:flex;flex-direction:column;gap:8px">
-      <div class="q-head"><span>Kualitas</span><span class="legend" id="legend" style="visibility:hidden"><i></i><span id="legendText">tidak tersedia</span></span></div>
+      <div class="q-head"><span id="qLabel">Kualitas</span><span class="legend" id="legend" style="visibility:hidden"><i></i><span id="legendText">tidak tersedia</span></span></div>
       <div class="qs" id="qs" role="radiogroup" aria-label="Kualitas"></div>
+      <div class="photo-info" id="photoInfo" style="display:none">Ukuran asli (JPG)<small>· semua slide ikut</small></div>
     </div>
 
     <div style="display:flex;flex-direction:column">
@@ -213,6 +233,26 @@ textarea::placeholder{color:#8C8A66}
   </div>
 </div>
 
+<!-- Board download -->
+<div class="overlay" id="boardOverlay" role="dialog" aria-modal="true" aria-label="Proses download">
+  <div class="board" id="board">
+    <div class="b-top">
+      <div class="b-tile" id="bTile"></div>
+      <div class="b-info">
+        <span class="badge" id="bBadge">VIDEO</span>
+        <div class="b-title" id="bTitle">Mengambil info…</div>
+        <div class="b-up" id="bUp"></div>
+      </div>
+    </div>
+    <div class="b-row" aria-live="polite"><span class="d" id="bDetail">Menyiapkan…</span><b id="bPct">0%</b></div>
+    <div class="b-bar"><i id="bBar"></i></div>
+    <div class="b-done"><span class="ok"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><div class="t"><b>Selesai · 100%</b><span id="bSaved">Tersimpan</span></div></div>
+    <div class="b-err"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F7D876" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink:0;margin-top:2px"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16.5v.5"></path></svg><span id="bErr"></span></div>
+    <button class="b-btn" id="bCancel">Batal</button>
+    <button class="b-btn" id="bBack">Kembali</button>
+  </div>
+</div>
+
 <div class="splash" id="splash"><img src="logo.png" alt="OurVid"></div>
 <div class="toast" id="toast"></div>
 
@@ -226,6 +266,7 @@ const S = { mode: 'video', quality: 0, playlist: false, maxHeight: null, checkin
             license: { active: false }, afterActivate: null, checkTimer: null, checkedUrl: null };
 
 const api = () => window.pywebview.api;
+const SITES = 'YouTube · Instagram · TikTok · X · Facebook';
 
 function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
@@ -242,7 +283,7 @@ function renderQualities() {
   const box = $('qs'); box.innerHTML = '';
   let anyOff = false;
   if (!available(S.quality)) S.quality = 0;
-  Q[S.mode].forEach(([label], i) => {
+  (Q[S.mode] || Q.video).forEach(([label], i) => {
     const b = document.createElement('button');
     const ok = available(i);
     if (!ok) anyOff = true;
@@ -257,10 +298,18 @@ function renderQualities() {
   $('legend').style.visibility = (anyOff || (S.checking && S.mode === 'video')) ? 'visible' : 'hidden';
 }
 
+const ICONS = {"video": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"6\" width=\"13\" height=\"12\" rx=\"2\"></rect><path d=\"M16 10.5l5-3v9l-5-3\"></path></svg>", "photo": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"></rect><circle cx=\"9\" cy=\"10\" r=\"2\"></circle><path d=\"M21 16l-5-5-9 9\"></path></svg>", "audio": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 18V5l11-2v13\"></path><circle cx=\"6\" cy=\"18\" r=\"3\"></circle><circle cx=\"17\" cy=\"16\" r=\"3\"></circle></svg>"};
+
 function renderMode() {
   $('mVideo').classList.toggle('on', S.mode === 'video');
+  $('mPhoto').classList.toggle('on', S.mode === 'photo');
   $('mAudio').classList.toggle('on', S.mode === 'audio');
+  const photo = S.mode === 'photo';
+  $('qs').style.display = photo ? 'none' : 'grid';
+  $('photoInfo').style.display = photo ? 'flex' : 'none';
+  $('qLabel').textContent = photo ? 'Foto' : 'Kualitas';
   renderQualities();
+  if (photo) $('legend').style.visibility = 'hidden';
 }
 
 function renderPlaylist() {
@@ -287,9 +336,20 @@ function renderLicense(l) {
 
 function setProgress(pct) {
   const p = Math.max(0, Math.min(100, Math.round(pct)));
-  $('pct').textContent = p + '%';
-  $('barFill').style.width = p + '%';
+  $('bPct').textContent = p + '%';
+  $('bBar').style.width = p + '%';
 }
+
+// --- board download
+function openBoard() {
+  const b = $('board'); b.classList.remove('done', 'err');
+  $('bTile').innerHTML = ICONS[S.mode] || ICONS.video;
+  $('bBadge').textContent = S.mode === 'photo' ? 'FOTO' : S.mode === 'audio' ? 'MP3' : 'VIDEO';
+  $('bTitle').textContent = (S.checkedUrl && $('sites').textContent !== SITES) ? $('sites').textContent : 'Mengambil info…';
+  $('bUp').textContent = ''; $('bDetail').textContent = 'Menyiapkan…';
+  setProgress(0); openOverlay('boardOverlay');
+}
+function closeBoard() { clearTimeout(S.boardTimer); closeOverlay('boardOverlay'); }
 
 function setStatus(kind, text) {
   const msg = $('stMsg');
@@ -318,7 +378,7 @@ function saveSettings() {
 function scheduleCheck() {
   clearTimeout(S.checkTimer);
   const first = $('links').value.split('\n').map(s => s.trim()).find(Boolean) || '';
-  if (!first.startsWith('http')) { S.maxHeight = null; S.checking = false; S.checkedUrl = null; renderQualities(); $('sites').textContent = 'YouTube · Instagram · TikTok · X · Facebook'; return; }
+  if (!first.startsWith('http')) { S.maxHeight = null; S.checking = false; S.checkedUrl = null; renderQualities(); $('sites').textContent = SITES; return; }
   if (first === S.checkedUrl) return;
   S.checkTimer = setTimeout(async () => {
     S.checking = true; S.maxHeight = null; renderQualities();
@@ -326,7 +386,7 @@ function scheduleCheck() {
     if (($('links').value.split('\n').map(s => s.trim()).find(Boolean) || '') !== first) return;
     S.checking = false; S.checkedUrl = first;
     S.maxHeight = r && r.ok ? r.max_height : null;
-    $('sites').textContent = (r && r.title) ? r.title : 'YouTube · Instagram · TikTok · X · Facebook';
+    $('sites').textContent = (r && r.title) ? r.title : SITES;
     renderQualities();
   }, 700);
 }
@@ -393,22 +453,33 @@ async function startDownload() {
   const r = await api().download({ links, mode: S.mode, quality: S.quality, playlist: S.playlist });
   if (r.need_activation) { openActivation('download'); return; }
   if (!r.ok) { toast(r.message || 'Download gagal dimulai.'); return; }
-  setPhase('downloading'); setProgress(0);
-  setStatus('downloading', 'Menyiapkan…');
+  setPhase('downloading');
+  setStatus('downloading', 'Sedang mengunduh…');
+  openBoard();
 }
 
 window.ov = {
-  onProgress(pct, text) { setProgress(pct); setStatus('downloading', text); },
-  onFinished(kind, message) {
+  onBoard(b) {
+    if (b.badge) $('bBadge').textContent = b.badge;
+    if (b.title) $('bTitle').textContent = b.title;
+    $('bUp').textContent = b.uploader || '';
+  },
+  onProgress(pct, text) { setProgress(pct); if (text) $('bDetail').textContent = text; },
+  onFinished(kind, message, summary) {
     setPhase('idle');
     if (kind === 'done') {
       setProgress(100);
-      setStatus('done', 'Selesai · tersimpan di ' + shortDir($('saveDir').dataset.full || ''));
+      $('bSaved').textContent = 'Tersimpan di ' + shortDir($('saveDir').dataset.full || '');
+      $('board').classList.add('done');
+      setStatus('done', summary || ('Selesai · tersimpan di ' + shortDir($('saveDir').dataset.full || '')));
       if (message) toast(message);
+      S.boardTimer = setTimeout(closeBoard, 1800);   // kembali sendiri ke dashboard
     } else if (kind === 'cancelled') {
-      setProgress(0); setStatus('idle', 'Dibatalkan. Tempel link lalu klik Download');
+      closeBoard(); setStatus('idle', 'Dibatalkan. Tempel link lalu klik Download');
     } else {
-      setProgress(0); setStatus('idle', message || 'Download gagal. Coba lagi.');
+      $('bErr').textContent = message || 'Download gagal. Coba lagi.';
+      $('board').classList.add('err');
+      setStatus('idle', message || 'Download gagal. Coba lagi.');
     }
   },
   onLicense(l) { renderLicense(l); },
@@ -436,6 +507,9 @@ $('clearBtn').onclick = () => { $('links').value = ''; scheduleCheck(); };
 $('links').addEventListener('input', scheduleCheck);
 $('mVideo').onclick = () => { S.mode = 'video'; S.quality = 0; renderMode(); saveSettings(); };
 $('mAudio').onclick = () => { S.mode = 'audio'; S.quality = 0; renderMode(); saveSettings(); };
+$('mPhoto').onclick = () => { S.mode = 'photo'; S.quality = 0; renderMode(); saveSettings(); };
+$('bCancel').onclick = () => { $('bDetail').textContent = 'Membatalkan…'; api().cancel(); };
+$('bBack').onclick = closeBoard;
 $('plSwitch').onclick = () => { S.playlist = !S.playlist; renderPlaylist(); saveSettings(); };
 $('ckBtn').onclick = async () => {
   if ($('ckBtn').dataset.has) { await api().clear_cookies(); renderCookies(false); toast('cookies.txt dihapus.'); return; }
@@ -457,13 +531,13 @@ $('codeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') doAct
 $('codePaste').onclick = async () => { const t = (await api().paste() || '').trim(); if (t) $('codeInput').value = t.toUpperCase().slice(0, 24); };
 $('subClose').onclick = () => closeOverlay('subOverlay');
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { closeOverlay('actOverlay'); closeOverlay('subOverlay'); }
+  if (e.key === 'Escape') { closeOverlay('actOverlay'); closeOverlay('subOverlay'); if (S.phase !== 'downloading') closeBoard(); }
 });
 
 // --- mulai
 window.addEventListener('pywebviewready', async () => {
   const st = await api().init();
-  S.mode = st.settings.mode === 'audio' ? 'audio' : 'video';
+  S.mode = ['audio', 'photo'].includes(st.settings.mode) ? st.settings.mode : 'video';
   S.quality = Number(st.settings.quality) || 0;
   S.playlist = !!st.settings.playlist;
   renderSaveDir(st.settings.save_dir);

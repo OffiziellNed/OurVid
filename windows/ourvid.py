@@ -57,9 +57,55 @@ def data_dir():
     return d
 
 
+def tools_dir():
+    """Mesin download (yt-dlp, ffmpeg, deno) disimpan di %LOCALAPPDATA%\\OurVid\\bin.
+    Versi portable membawanya di dalam OurVid.exe dan membongkarnya ke sini saat pertama dibuka."""
+    base = os.environ.get("LOCALAPPDATA") or data_dir()
+    return os.path.join(base, APP_NAME, "bin")
+
+
+TOOLS_READY = threading.Event()
+
+
+def prepare_tools():
+    """Bongkar tools.zip bawaan EXE portable (hanya kalau belum ada / versi berubah)."""
+    try:
+        bundle = resource("tools.zip")
+        if not os.path.isfile(bundle):
+            return
+        import zipfile
+        dest = tools_dir()
+        os.makedirs(dest, exist_ok=True)
+        marker = os.path.join(dest, "bundle.txt")
+        with zipfile.ZipFile(bundle) as z:
+            build = z.read("bundle.txt").decode().strip() if "bundle.txt" in z.namelist() else "?"
+            try:
+                with open(marker, encoding="utf-8") as f:
+                    same = f.read().strip() == build
+            except OSError:
+                same = False
+            for m in z.infolist():
+                if m.filename == "bundle.txt":
+                    continue
+                target = os.path.join(dest, os.path.basename(m.filename))
+                # yt-dlp memperbarui dirinya sendiri: jangan timpa versi yang sudah lebih baru
+                if os.path.isfile(target) and (same or m.filename.lower() == "yt-dlp.exe"):
+                    continue
+                tmp = target + ".new"
+                with z.open(m) as src, open(tmp, "wb") as out:
+                    shutil.copyfileobj(src, out, 1 << 20)
+                os.replace(tmp, target)
+        with open(marker, "w", encoding="utf-8") as f:
+            f.write(build)
+    except Exception:
+        pass
+    finally:
+        TOOLS_READY.set()
+
+
 def find_tool(name):
     exe = name + (".exe" if IS_WIN else "")
-    for d in (app_dir(), os.path.join(app_dir(), "bin"), getattr(sys, "_MEIPASS", "")):
+    for d in (tools_dir(), app_dir(), os.path.join(app_dir(), "bin"), getattr(sys, "_MEIPASS", "")):
         if d and os.path.isfile(os.path.join(d, exe)):
             return os.path.join(d, exe)
     return shutil.which(name)
@@ -334,7 +380,9 @@ class Api:
         self.window = None
         self.proc = None
         self.cancelled = False
+        self.busy = False
         self.check_seq = 0
+        self.titles = {}
 
     # ---- untuk tampilan
     def _emit(self, fn, *args):
@@ -346,6 +394,7 @@ class Api:
                 pass
 
     def init(self):
+        TOOLS_READY.wait(300)   # pertama kali dibuka: tunggu mesin download selesai disiapkan
         info = license_info()
         code = license_store.get("code")
         if code:
@@ -461,17 +510,20 @@ class Api:
         if not url.startswith("http"):
             return {"seq": seq, "ok": False}
         try:
-            r = run_quiet(base_args() + ["-J", "--no-playlist", "--skip-download", url], timeout=60)
+            r = run_quiet(base_args() + ["-J", "--no-playlist", "--skip-download", "--ignore-no-formats-error", url], timeout=60)
             info = json.loads(r.stdout or "{}")
         except Exception:
             return {"seq": seq, "ok": False}
         heights = [f.get("height") for f in info.get("formats") or []
                    if (f.get("vcodec") or "none") != "none" and f.get("height")]
-        return {"seq": seq, "ok": True, "title": info.get("title"), "max_height": max(heights) if heights else None}
+        title = caption_or_title(info)
+        if title:
+            self.titles[url] = (title, uploader_of(info))
+        return {"seq": seq, "ok": True, "title": title, "max_height": max(heights) if heights else None}
 
     # ---- download
     def download(self, opts):
-        if self.proc:
+        if self.busy:
             return {"ok": False, "message": "Masih ada download yang berjalan."}
         if not license_info().get("active"):
             return {"ok": False, "need_activation": True}
@@ -483,6 +535,7 @@ class Api:
             os.makedirs(save_dir, exist_ok=True)
         except OSError:
             return {"ok": False, "message": "Folder simpan tidak bisa dibuat. Pilih folder lain."}
+        self.busy = True
         threading.Thread(target=self._run, args=(urls, opts, save_dir), daemon=True).start()
         return {"ok": True}
 
@@ -506,6 +559,8 @@ class Api:
             "-o", out, "--newline", "--no-mtime", "--windows-filenames",
             "--retries", "10", "--fragment-retries", "10", "--concurrent-fragments", "4",
             "--progress-template", "download:OVP %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s",
+            # Slide foto di postingan Instagram dilewati, bukan menggagalkan seluruh download
+            "--ignore-no-formats-error",
         ]
         args += ["--yes-playlist", "--ignore-errors"] if playlist else ["--no-playlist"]
         if mode == "audio":
@@ -518,66 +573,245 @@ class Api:
             args += ["-f", fmt, "-S", "res,ext:mp4:m4a", "--merge-output-format", "mp4"]
         return args + [url]
 
+    def _run_process(self, args, on_pct, on_line=None):
+        """Jalankan yt-dlp, laporkan persen. Hasil: (kode keluar, 30 baris terakhir)."""
+        self.proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                     encoding="utf-8", errors="replace", creationflags=NO_WINDOW)
+        tail = []
+        for raw in self.proc.stdout:
+            line = raw.strip()
+            if not line:
+                continue
+            tail = (tail + [line])[-30:]
+            m = PROGRESS_RE.match(line)
+            if m:
+                try:
+                    on_pct(float(m.group(1)))
+                except ValueError:
+                    pass
+            elif on_line:
+                on_line(line)
+        code = self.proc.wait()
+        self.proc = None
+        return code, tail
+
     def _run(self, urls, opts, save_dir):
+        try:
+            self._run_inner(urls, opts, save_dir)
+        except Exception as e:  # noqa
+            self._emit("onFinished", "error", f"Download gagal: {e}", "")
+        finally:
+            self.busy = False
+            self.proc = None
+
+    def _run_inner(self, urls, opts, save_dir):
         self.cancelled = False
+        mode = opts.get("mode", "video")
+        qi = min(int(opts.get("quality") or 0), 3)
+        names = {"video": "Video", "photo": "Foto", "audio": "MP3"}
+        if mode == "audio":
+            badge = "MP3 · " + AUDIO_QUALITIES[qi][0].upper()
+        elif mode == "photo":
+            badge = "FOTO"
+        else:
+            badge = "VIDEO · " + VIDEO_QUALITIES[qi][0].upper()
+        before = snapshot(save_dir)
         ok = fail = 0
         last_error = ""
-        kind = "MP3" if opts.get("mode") == "audio" else "video"
-        qlabel = (AUDIO_QUALITIES if opts.get("mode") == "audio" else VIDEO_QUALITIES)[min(int(opts.get("quality") or 0), 3)][0]
         for i, url in enumerate(urls, 1):
             if self.cancelled:
                 break
             prefix = f"Link {i}/{len(urls)} · " if len(urls) > 1 else ""
-            self._emit("onProgress", 0, f"{prefix}Mengunduh {kind} · {qlabel}")
+            title, uploader = self.titles.get(url, (None, None))
+            self._emit("onBoard", {"mode": mode, "badge": badge, "title": title or "Mengambil info…",
+                                   "uploader": f"@{uploader}" if uploader else ""})
+            self._emit("onProgress", 0, prefix + "Menyiapkan…")
             try:
-                self.proc = subprocess.Popen(
-                    self._build_args(url, opts, save_dir), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                    text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW,
-                )
+                if mode == "photo":
+                    self._run_photos(url, save_dir, prefix)
+                    ok += 1
+                    continue
+                label = prefix + {"audio": "Mengunduh MP3", "video": "Mengunduh video"}[mode]
+                state = {"pct": 0.0}
+
+                def on_pct(p, label=label):
+                    state["pct"] = p
+                    self._emit("onProgress", p, label)
+
+                def on_line(line, prefix=prefix):
+                    m = ITEM_RE.search(line)
+                    if m:
+                        self._emit("onProgress", state["pct"], f"{prefix}Item {m.group(1)} dari {m.group(2)}")
+                    elif line.startswith("[Merger]"):
+                        self._emit("onProgress", 100, prefix + "Menggabungkan video & suara…")
+                    elif line.startswith("[ExtractAudio]"):
+                        self._emit("onProgress", 100, prefix + "Mengubah ke MP3…")
+                    elif line.startswith("[EmbedThumbnail]"):
+                        self._emit("onProgress", 100, prefix + "Memasang cover lagu…")
+
+                code, tail = self._run_process(self._build_args(url, opts, save_dir), on_pct, on_line)
+                if self.cancelled:
+                    break
+                if code == 0:
+                    ok += 1
+                else:
+                    fail += 1
+                    last_error = friendly_error("\n".join(tail))
             except OSError:
-                last_error = "Mesin download tidak ditemukan. Instal ulang OurVid."
                 fail += 1
-                break
-            tail = []
-            for raw in self.proc.stdout:
-                line = raw.strip()
-                if not line:
-                    continue
-                tail = (tail + [line])[-30:]
-                m = PROGRESS_RE.match(line)
-                if m:
-                    try:
-                        pct = float(m.group(1))
-                    except ValueError:
-                        continue
-                    self._emit("onProgress", pct, f"{prefix}Mengunduh {kind} · {qlabel}")
-                    continue
-                m = ITEM_RE.search(line)
-                if m:
-                    self._emit("onProgress", 0, f"{prefix}Item {m.group(1)} dari {m.group(2)} · {kind} {qlabel}")
-                elif line.startswith("[Merger]"):
-                    self._emit("onProgress", 100, f"{prefix}Menggabungkan video & suara…")
-                elif line.startswith("[ExtractAudio]"):
-                    self._emit("onProgress", 100, f"{prefix}Mengubah ke MP3…")
-                elif line.startswith("[EmbedThumbnail]"):
-                    self._emit("onProgress", 100, f"{prefix}Memasang cover lagu…")
-            code = self.proc.wait()
-            self.proc = None
-            if self.cancelled:
-                break
-            if code == 0:
-                ok += 1
-            else:
+                last_error = "Mesin download tidak ditemukan. Unduh ulang OurVid."
+            except RuntimeError as e:
+                if self.cancelled:
+                    break
                 fail += 1
-                last_error = friendly_error("\n".join(tail))
+                last_error = str(e)
+
+        new_files = [f for f in snapshot(save_dir) if f not in before]
         if self.cancelled:
-            self._emit("onFinished", "cancelled", "")
-        elif ok and not fail:
-            self._emit("onFinished", "done", "")
+            self._emit("onFinished", "cancelled", "", "")
+            return
+        if ok and not new_files:
+            fail, ok = fail + ok, 0
+            last_error = ("Tidak ada foto atau video di link ini." if mode == "photo"
+                          else "Tidak ada video di link ini. Kalau isinya foto, pilih Foto.")
+        n = len(new_files)
+        summary = (f"Selesai · {n} file {names[mode]} tersimpan di {short_dir(save_dir)}" if n > 1
+                   else f"Selesai · {names[mode]} tersimpan di {short_dir(save_dir)}")
+        if ok and not fail:
+            self._emit("onFinished", "done", "", summary)
         elif ok:
-            self._emit("onFinished", "done", f"{fail} link gagal: {last_error}")
+            self._emit("onFinished", "done", f"{fail} link gagal: {last_error}", summary)
         else:
-            self._emit("onFinished", "error", last_error or "Download gagal. Coba lagi.")
+            self._emit("onFinished", "error", last_error or "Download gagal. Coba lagi.", "")
+
+    def _run_photos(self, url, save_dir, prefix):
+        """Mode Foto: semua slide. Foto diunduh langsung ukuran asli, video lewat yt-dlp (MP4)."""
+        r = run_quiet(base_args() + ["-J", "--yes-playlist", "--ignore-no-formats-error", url], timeout=180)
+        try:
+            root = json.loads(r.stdout[r.stdout.index("{"):])
+        except ValueError:
+            raise RuntimeError(friendly_error((r.stdout or "") + "\n" + (r.stderr or "")))
+        entries = root.get("entries")
+        is_list = entries is not None
+        entries = [e for e in (entries or [root]) if isinstance(e, dict)]
+        if not entries:
+            raise RuntimeError("Tidak ada foto atau video di link ini.")
+        n = len(entries)
+        uploader = uploader_of(root) or uploader_of(entries[0]) or ""
+        title = caption_or_title(root) or caption_or_title(entries[0])
+        self._emit("onBoard", {"mode": "photo", "badge": f"FOTO · {n} SLIDE" if n > 1 else "FOTO",
+                               "title": title or "Postingan", "uploader": f"@{uploader}" if uploader else ""})
+        base = re.sub(r"[^A-Za-z0-9._-]", "_", "_".join(
+            x for x in (uploader, str(root.get("display_id") or root.get("id") or "post")) if x))[:80] or "ourvid"
+
+        for i, e in enumerate(entries):
+            if self.cancelled:
+                raise RuntimeError("Dibatalkan")
+            num = f"{i + 1:02d}"
+            label = f"{prefix}Slide {i + 1} dari {n}" if n > 1 else prefix + "Mengunduh…"
+
+            def report(frac, i=i, label=label):
+                self._emit("onProgress", (i + max(0.0, min(1.0, frac))) / n * 100, label)
+
+            report(0)
+            has_video = any((f.get("vcodec") or "none") != "none" for f in e.get("formats") or [])
+            if has_video:
+                args = base_args() + [
+                    "-o", os.path.join(save_dir, f"{base}_{num}.%(ext)s"), "--newline", "--no-mtime",
+                    "--progress-template", "download:OVP %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s",
+                    "-f", "bv*+ba/b", "-S", "res,ext:mp4:m4a", "--merge-output-format", "mp4",
+                ]
+                if is_list:
+                    args += ["--yes-playlist", "--playlist-items", str(i + 1)]
+                code, tail = self._run_process(args + [url], lambda p: report(p / 100))
+                if code != 0 and not self.cancelled:
+                    raise RuntimeError(friendly_error("\n".join(tail)))
+            else:
+                img = best_image(e)
+                if img:
+                    download_image(img, save_dir, f"{base}_{num}", report, lambda: self.cancelled)
+            report(1)
+
+
+def caption_or_title(info):
+    cap = (info.get("description") or "").strip()
+    if cap:
+        return cap.splitlines()[0][:90]
+    t = info.get("title")
+    return t if t and t != "null" else None
+
+
+def uploader_of(info):
+    for k in ("channel", "uploader_id", "uploader"):
+        v = info.get(k)
+        if v and v != "null":
+            return str(v)
+    return None
+
+
+def best_image(e):
+    best, best_w = None, -1
+    for k, t in enumerate(e.get("thumbnails") or []):
+        u = (t or {}).get("url") or ""
+        if not u.startswith("http"):
+            continue
+        w = t.get("width") or k
+        if w >= best_w:
+            best, best_w = u, w
+    if not best and str(e.get("thumbnail") or "").startswith("http"):
+        best = e["thumbnail"]
+    return best
+
+
+def unique_path(folder, stem, ext):
+    path = os.path.join(folder, f"{stem}.{ext}")
+    n = 1
+    while os.path.exists(path):
+        path = os.path.join(folder, f"{stem} ({n}).{ext}")
+        n += 1
+    return path
+
+
+def download_image(url, folder, stem, on_frac, is_cancelled):
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36",
+        "Referer": "https://www.instagram.com/",
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            ctype = r.headers.get("Content-Type", "")
+            ext = "png" if "png" in ctype else "webp" if "webp" in ctype else "heic" if "heic" in ctype else "jpg"
+            total = int(r.headers.get("Content-Length") or 0)
+            path = unique_path(folder, stem, ext)
+            done = 0
+            with open(path + ".part", "wb") as f:
+                while True:
+                    if is_cancelled():
+                        raise RuntimeError("Dibatalkan")
+                    chunk = r.read(65536)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+                    done += len(chunk)
+                    if total:
+                        on_frac(done / total)
+            os.replace(path + ".part", path)
+    except (urllib.error.URLError, OSError) as e:
+        raise RuntimeError("Koneksi bermasalah saat mengunduh foto. Coba lagi.") from e
+
+
+def snapshot(folder):
+    files = set()
+    for dp, _, fns in os.walk(folder):
+        for fn in fns:
+            if not fn.endswith((".part", ".ytdl", ".temp")):
+                files.add(os.path.join(dp, fn))
+    return files
+
+
+def short_dir(p):
+    parts = [x for x in re.split(r"[\\/]", p or "") if x]
+    return "\\".join(parts[-2:]) if len(parts) > 2 else (p or "folder OurVid")
 
 
 def smoke_test(out_path):
@@ -589,13 +823,18 @@ def smoke_test(out_path):
             json.dump(result, f, ensure_ascii=False, indent=2)
 
     def watchdog():
-        time.sleep(70)
+        time.sleep(240)
         result["timeout"] = True
         write()
         os._exit(3)
 
     threading.Thread(target=watchdog, daemon=True).start()
     write()
+    t0 = time.time()
+    prepare_tools()
+    result["prepare_seconds"] = round(time.time() - t0, 1)
+    result["tools"] = {n: bool(find_tool(n)) for n in ("yt-dlp", "ffmpeg", "ffprobe", "deno")}
+    result["tool_paths"] = {n: find_tool(n) for n in ("yt-dlp", "ffmpeg")}
     # Cek koneksi ke database kode (yang sama dengan Ned Private Hub) memakai kode yang pasti tidak ada
     kind, msg = verify_code("OV-TEST-TIDAK-ADA0")
     result["database"] = {"kind": kind, "message": msg}
@@ -648,6 +887,7 @@ def main():
                 f.write(traceback.format_exc())
             os._exit(2)
         return
+    threading.Thread(target=prepare_tools, daemon=True).start()
     api = Api()
     window = webview.create_window(
         APP_NAME, url=resource("ui", "index.html"), js_api=api,

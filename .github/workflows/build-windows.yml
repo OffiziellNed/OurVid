@@ -40,49 +40,65 @@ jobs:
           Expand-Archive deno.zip -DestinationPath tools -Force
           Get-ChildItem tools
 
-      - name: Buat OurVid.exe
+      - name: Bungkus mesin download (tools.zip)
         working-directory: windows
         run: |
-          pyinstaller --noconfirm --windowed --name OurVid --icon ourvid.ico --add-data "ui;ui" ourvid.py
-          Copy-Item tools\*.exe dist\OurVid\
-          Get-ChildItem dist\OurVid
+          "${{ github.run_number }}-$(Get-Date -Format yyyyMMddHHmm)" | Set-Content -NoNewline tools\bundle.txt
+          python -c "import zipfile,os; z=zipfile.ZipFile('tools.zip','w',zipfile.ZIP_DEFLATED,compresslevel=6); [z.write(os.path.join('tools',f),f) for f in ('yt-dlp.exe','ffmpeg.exe','ffprobe.exe','deno.exe','bundle.txt')]; z.close()"
+          Get-Item tools.zip | Select-Object Name, Length
 
-      - name: Tes buka OurVid.exe
+      - name: Buat OurVid.exe portable (satu file)
+        working-directory: windows
+        run: |
+          pyinstaller --noconfirm --onefile --windowed --name OurVid --icon ourvid.ico --add-data "ui;ui" --add-data "tools.zip;." ourvid.py
+          New-Item -ItemType Directory -Force ..\out | Out-Null
+          Copy-Item dist\OurVid.exe ..\out\OurVid-Portable.exe
+          Get-ChildItem ..\out
+
+      - name: Tes buka OurVid-Portable.exe
         working-directory: windows
         run: |
           $out = "$env:RUNNER_TEMP\smoke.json"
-          $p = Start-Process dist\OurVid\OurVid.exe -ArgumentList "--smoke-test", $out -PassThru
-          $done = $p.WaitForExit(100000)
+          $p = Start-Process ..\out\OurVid-Portable.exe -ArgumentList "--smoke-test", $out -PassThru
+          $done = $p.WaitForExit(300000)
           if (Test-Path "$out.err") { Get-Content "$out.err" }
           if (Test-Path $out) { Get-Content $out }
-          if (-not $done) { $p.Kill(); Write-Error "OurVid.exe tidak menutup sendiri (macet)"; exit 1 }
-          if (-not (Test-Path $out)) { Write-Error "OurVid.exe gagal terbuka"; exit 1 }
+          if (-not $done) { $p.Kill(); Write-Error "OurVid tidak menutup sendiri (macet)"; exit 1 }
+          if (-not (Test-Path $out)) { Write-Error "OurVid gagal terbuka"; exit 1 }
           $r = Get-Content $out -Raw | ConvertFrom-Json
           if ($r.brand -ne "OurVid") { Write-Error "Tampilan tidak termuat"; exit 1 }
           if (-not $r.api_ready) { Write-Error "Jembatan Python-tampilan tidak siap"; exit 1 }
-          if (-not ($r.tools.'yt-dlp' -and $r.tools.ffmpeg -and $r.tools.deno)) { Write-Error "Mesin download tidak lengkap"; exit 1 }
+          if (-not ($r.tools.'yt-dlp' -and $r.tools.ffmpeg -and $r.tools.ffprobe -and $r.tools.deno)) { Write-Error "Mesin download tidak lengkap"; exit 1 }
           if ($r.database.kind -ne "rejected") { Write-Error "Tidak bisa menghubungi database kode aktivasi"; exit 1 }
 
-      - name: Buat installer (Inno Setup)
+      - name: Tes buka kedua kali (harus cepat)
         working-directory: windows
         run: |
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
-          & $iscc "/DAppVersion=1.0.${{ github.run_number }}" installer.iss
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Get-ChildItem ..\out
+          $out = "$env:RUNNER_TEMP\smoke2.json"
+          $sw = [Diagnostics.Stopwatch]::StartNew()
+          $p = Start-Process ..\out\OurVid-Portable.exe -ArgumentList "--smoke-test", $out -PassThru
+          $done = $p.WaitForExit(300000)
+          Get-Content $out
+          $r = Get-Content $out -Raw | ConvertFrom-Json
+          "Bongkar mesin: $($r.prepare_seconds) detik, total $([int]$sw.Elapsed.TotalSeconds) detik"
+          if ($r.brand -ne "OurVid") { Write-Error "Tampilan tidak termuat (buka kedua)"; exit 1 }
+
+      - name: Bungkus ZIP (untuk dikirim lewat chat)
+        run: Compress-Archive -Path out\OurVid-Portable.exe -DestinationPath out\OurVid-Portable.zip -CompressionLevel Optimal
 
       - uses: actions/upload-artifact@v4
         with:
-          name: OurVid-Windows
-          path: out/*.exe
+          name: OurVid-Windows-Portable
+          path: out/*
 
       - name: Rilis di GitHub
         uses: softprops/action-gh-release@v2
         with:
           tag_name: windows-v1.0.${{ github.run_number }}
-          name: OurVid Windows 1.0.${{ github.run_number }}
+          name: OurVid Windows Portable 1.0.${{ github.run_number }}
           body: |
-            Installer OurVid untuk Windows 10/11 (64-bit).
-            Jalankan OurVid-Setup, lalu ikuti langkahnya. Kalau muncul "Windows protected your PC", klik More info → Run anyway.
-          files: out/*.exe
+            OurVid portable untuk Windows 10/11 (64-bit). Tidak perlu instal: unduh OurVid-Portable.exe lalu klik dua kali.
+            Pembukaan pertama sedikit lebih lama karena mesin download disiapkan. Kalau muncul "Windows protected your PC", klik More info → Run anyway.
+          files: |
+            out/OurVid-Portable.exe
+            out/OurVid-Portable.zip
