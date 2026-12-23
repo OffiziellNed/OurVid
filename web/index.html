@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OurVid">
+<meta name="theme-color" content="#3F4126">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.json">
+<title>OurVid</title>
+<style>
+@font-face{font-family:Outfit;src:url(/fonts/outfit_regular.ttf);font-weight:400}
+@font-face{font-family:Outfit;src:url(/fonts/outfit_medium.ttf);font-weight:500}
+@font-face{font-family:Outfit;src:url(/fonts/outfit_semibold.ttf);font-weight:600}
+@font-face{font-family:Outfit;src:url(/fonts/outfit_bold.ttf);font-weight:700}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#3F4126;color:#FBF3DA;font-family:Outfit,-apple-system,system-ui,sans-serif;overscroll-behavior:none}
+body{-webkit-user-select:none;user-select:none}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid #F7D876;outline-offset:2px}
+.app{min-height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px;
+  padding:calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 18px)}
+.head{display:flex;align-items:center;gap:10px;height:44px}
+.head img{width:38px;height:38px}
+.brand{font-size:23px;font-weight:700;flex:1}
+.icon-btn{width:44px;height:44px;border:none;border-radius:14px;background:#50532F;color:#D6CFAA;display:flex;align-items:center;justify-content:center}
+.icon-btn.on{color:#F7D876}
+.icon-btn:active{transform:scale(.94)}
+h1{margin:6px 0 2px;font-size:26px;line-height:1.15;font-weight:600;letter-spacing:-.4px}
+.card{background:#50532F;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.label{font-size:14px;color:#D6CFAA}
+textarea{resize:none;width:100%;height:86px;background:#3F4126;border:1px solid #6E7145;border-radius:14px;color:#FBF3DA;
+  padding:12px 14px;font-family:inherit;font-size:16px;line-height:1.45;-webkit-user-select:text;user-select:text}
+textarea::placeholder{color:#8C8A66}
+.row{display:flex;gap:10px;align-items:center}
+.btn{height:44px;padding:0 16px;border:none;border-radius:12px;font-size:15px;display:flex;align-items:center;gap:8px}
+.btn:active{transform:scale(.97)}
+.btn.yellow{background:#F7D876;color:#3F4126;font-weight:600}
+.btn.line{background:transparent;color:#F7D876;border:1px solid #7C7F50}
+.seg{background:#50532F;border-radius:16px;padding:4px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+.seg button{height:48px;border:none;border-radius:12px;font-size:15px;font-weight:600;background:transparent;color:#FBF3DA;display:flex;align-items:center;justify-content:center;gap:7px}
+.seg button.on{background:#F7D876;color:#3F4126}
+.info{height:46px;border-radius:14px;background:#50532F;display:flex;align-items:center;gap:8px;padding:0 16px;font-size:15px}
+.info small{color:#D6CFAA;font-size:14px}
+.status{min-height:58px;background:#50532F;border-radius:18px;padding:10px 16px;display:flex;align-items:center;gap:10px;font-size:15px;margin-top:auto}
+.status .msg{flex:1;min-width:0;color:#D6CFAA}
+.status .msg.strong{color:#FBF3DA;font-weight:600}
+.status .ok{width:28px;height:28px;border-radius:14px;background:#F7D876;color:#3F4126;display:none;align-items:center;justify-content:center;flex-shrink:0}
+.main{height:62px;border-radius:18px;font-size:19px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;background:#F7D876;border:2px solid #F7D876;color:#3F4126;width:100%}
+.main:active{transform:scale(.98)}
+/* board download (layar penuh) */
+.board{position:fixed;inset:0;background:#3F4126;z-index:20;display:none;flex-direction:column;align-items:center;gap:14px;
+  padding:calc(env(safe-area-inset-top) + 14px) 24px calc(env(safe-area-inset-bottom) + 22px)}
+.board.show{display:flex;animation:fade .18s ease-out}
+.b-head{width:100%;max-width:520px;display:flex;align-items:center;gap:10px;height:44px;color:#D6CFAA;font-weight:600}
+.b-head img{width:32px;height:32px}
+.tile{width:148px;height:148px;border-radius:34px;background:#50532F;border:1px solid #6E7145;color:#F7D876;display:flex;align-items:center;justify-content:center}
+.badge{font-size:13px;font-weight:600;letter-spacing:.5px;color:#F7D876;background:#5E5A2E;border:1px solid #F7D876;border-radius:20px;padding:4px 12px}
+.b-title{font-size:21px;font-weight:600;text-align:center;line-height:1.3;max-width:520px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.b-up{font-size:14px;color:#D6CFAA;margin-top:-8px}
+.grow{flex:1}
+.b-bottom{width:100%;max-width:520px;display:flex;flex-direction:column;gap:10px}
+.b-row{display:flex;align-items:flex-end;gap:10px}
+.b-row .d{flex:1;min-width:0;font-size:14px;color:#D6CFAA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:8px}
+.b-row b{font-size:42px;line-height:1;color:#F7D876}
+.bar{height:12px;border-radius:12px;background:#50532F;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:12px;background:#F7D876;transition:width .25s}
+.b-btn{height:60px;border-radius:18px;font-size:18px;font-weight:700;width:100%;margin-top:6px}
+.b-btn.outline{background:transparent;border:2px solid #F7D876;color:#F7D876}
+.b-btn.solid{background:#F7D876;border:2px solid #F7D876;color:#3F4126}
+.b-done,.b-err{display:none;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.b-done .ok{width:56px;height:56px;border-radius:28px;background:#F7D876;color:#3F4126;display:flex;align-items:center;justify-content:center}
+.b-done b{font-size:20px}.b-done span,.b-err span{font-size:14px;color:#D6CFAA}
+.b-err span{color:#FBF3DA;font-size:15px}
+.board.done .run,.board.err .run{display:none}
+.board.done .b-done{display:flex}.board.err .b-err{display:flex}
+.board:not(.done) .on-done,.board:not(.err) .on-err{display:none}
+/* dialog */
+.overlay{position:fixed;inset:0;background:rgba(20,21,12,.75);display:none;align-items:center;justify-content:center;z-index:30;padding:20px}
+.overlay.show{display:flex;animation:fade .15s ease-out}
+.dialog{width:100%;max-width:400px;background:#3F4126;border:1px solid #6E7145;border-radius:24px;padding:22px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.dialog img{width:56px;height:56px}
+.dialog .title{font-size:22px;font-weight:600}
+.dialog .sub{font-size:14px;color:#D6CFAA;text-align:center}
+.code-row{width:100%;display:flex;gap:8px;margin-top:6px}
+.code-row input{flex:1;min-width:0;height:52px;background:#50532F;border:1px solid #6E7145;border-radius:14px;color:#FBF3DA;padding:0 14px;font-family:inherit;font-size:16px;font-weight:600;letter-spacing:1px;text-transform:uppercase;-webkit-user-select:text;user-select:text}
+.code-row input.err{border-color:#F7D876}
+.small{height:52px;padding:0 14px;border:1px solid #7C7F50;border-radius:14px;background:transparent;color:#F7D876;font-size:15px}
+.err-msg{width:100%;font-size:13px;display:none;gap:8px}
+.err-msg.show{display:flex}
+.two{width:100%;display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:6px}
+.two button,.full{height:54px;border-radius:16px;font-size:16px;font-weight:700}
+.ghost{border:1.5px solid #7C7F50;background:transparent;color:#FBF3DA}
+.solid{border:none;background:#F7D876;color:#3F4126}
+.full{width:100%;border:none;background:#F7D876;color:#3F4126;margin-top:6px}
+.sub-star{width:56px;height:56px;border-radius:28px;background:#F7D876;color:#3F4126;display:flex;align-items:center;justify-content:center}
+.pkg{font-size:34px;font-weight:700;color:#F7D876}
+.left-box{width:100%;background:#50532F;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.left-box .l{display:flex;align-items:baseline}.left-box .l span{flex:1;font-size:14px;color:#D6CFAA}.left-box .l b{font-size:22px}
+.left-box .bar{height:10px;background:#3F4126}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:#50532F;border:1px solid #6E7145;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40;max-width:90%}
+.toast.show{opacity:1}
+.splash{position:fixed;inset:0;background:#3F4126;display:flex;align-items:center;justify-content:center;z-index:50;transition:opacity .45s}
+.splash img{width:96px;height:96px;animation:logo .7s ease-out both}
+.splash.hide{opacity:0;pointer-events:none}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes logo{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="head">
+    <img src="/logo.png" alt="Logo OurVid">
+    <div class="brand">OurVid</div>
+    <button class="icon-btn" id="starBtn" aria-label="Aktivasi OurVid">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path id="starPath" d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"></path></svg>
+    </button>
+  </div>
+
+  <h1>Mau simpan apa hari ini?</h1>
+
+  <div class="card">
+    <label class="label" for="link">Link video, foto, atau lagu</label>
+    <textarea id="link" placeholder="https://" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+    <div class="row">
+      <button class="btn yellow" id="pasteBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"></rect><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"></path></svg>
+        Tempel
+      </button>
+      <button class="btn line" id="clearBtn">Kosongkan</button>
+    </div>
+  </div>
+
+  <div class="seg" role="tablist">
+    <button id="m-video" role="tab"></button>
+    <button id="m-photo" role="tab"></button>
+    <button id="m-audio" role="tab"></button>
+  </div>
+  <div class="info" id="modeInfo"></div>
+
+  <div class="status" aria-live="polite">
+    <span class="ok" id="stOk"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
+    <span class="msg" id="stMsg">Tempel link lalu tap Download</span>
+  </div>
+
+  <button class="main" id="mainBtn">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="M7 10l5 5 5-5"></path><path d="M5 20h14"></path></svg>
+    Download
+  </button>
+</div>
+
+<!-- Board download -->
+<div class="board" id="board" role="dialog" aria-modal="true" aria-label="Proses download">
+  <div class="b-head"><img src="/logo.png" alt=""><span id="bHeading">Mengunduh</span></div>
+  <div class="grow"></div>
+  <div class="tile" id="bTile"></div>
+  <span class="badge" id="bBadge">VIDEO</span>
+  <div class="b-title" id="bTitle">Mengambil info…</div>
+  <div class="b-up" id="bUp"></div>
+  <div class="grow"></div>
+  <div class="b-bottom">
+    <div class="b-row run" aria-live="polite"><span class="d" id="bDetail">Menyiapkan…</span><b id="bPct">0%</b></div>
+    <div class="bar run"><i id="bBar"></i></div>
+    <div class="b-done">
+      <span class="ok"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
+      <b>Selesai · 100%</b>
+      <span id="bSaved">Tap tombol di bawah untuk menyimpan</span>
+    </div>
+    <div class="b-err"><span id="bErr"></span></div>
+    <button class="b-btn outline run" id="bCancel">Batal</button>
+    <button class="b-btn solid on-done" id="bSave">Simpan ke Foto</button>
+    <button class="b-btn outline on-done on-err" id="bBack">Kembali</button>
+  </div>
+</div>
+
+<!-- Aktivasi -->
+<div class="overlay" id="actOverlay" role="dialog" aria-modal="true" aria-label="Aktivasi OurVid">
+  <div class="dialog">
+    <img src="/logo.png" alt="">
+    <div class="title">Aktivasi OurVid</div>
+    <div class="sub">Masukkan kode aktivasi</div>
+    <div class="code-row">
+      <input id="codeInput" placeholder="OV-XXXX-XXXX-XXXX" maxlength="24" aria-label="Kode aktivasi" spellcheck="false" autocomplete="off" autocapitalize="characters">
+      <button class="small" id="codePaste">Tempel</button>
+    </div>
+    <div class="err-msg" id="codeErr"><span id="codeErrText"></span></div>
+    <div class="two">
+      <button class="ghost" id="actLater">Nanti</button>
+      <button class="solid" id="actGo">Aktifkan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Langganan -->
+<div class="overlay" id="subOverlay" role="dialog" aria-modal="true" aria-label="Langganan OurVid">
+  <div class="dialog">
+    <div class="sub-star"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"></path></svg></div>
+    <div class="sub">Subscribe</div>
+    <div class="pkg" id="subPkg">-</div>
+    <div class="left-box">
+      <div class="l"><span>Sisa waktu</span><b id="subLeft">-</b></div>
+      <div class="bar"><i id="subBar"></i></div>
+      <div class="sub" id="subUntil" style="font-size:13px;text-align:left"></div>
+    </div>
+    <div class="sub" style="font-size:12px">Dihitung dari waktu server, bukan jam HP.</div>
+    <button class="full" id="subClose">Tutup</button>
+  </div>
+</div>
+
+<div class="splash" id="splash"><img src="/logo.png" alt="OurVid"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const ICON = {
+  video: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="M16 10.5l5-3v9l-5-3"></path></svg>`,
+  photo: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-9 9"></path></svg>`,
+  audio: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="17" cy="16" r="3"></circle></svg>`,
+};
+const MODES = {
+  video: { name: 'Video', badge: 'VIDEO', info: 'Kualitas terbaik <small>· MP4 dengan suara</small>' },
+  photo: { name: 'Foto', badge: 'FOTO', info: 'Ukuran asli (JPG) <small>· semua slide ikut</small>' },
+  audio: { name: 'Audio', badge: 'AUDIO', info: 'Suara saja <small>· M4A</small>' },
+};
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('ov.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('ov.' + k, JSON.stringify(v)); } catch { /* mode privat */ } },
+};
+const S = { mode: store.get('mode', 'video'), license: store.get('license', null), files: [], abort: null, after: null };
+if (!MODES[S.mode]) S.mode = 'video';
+
+function device() {
+  let d = store.get('device', null);
+  if (!d) { d = 'i-' + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)); store.set('device', d); }
+  return d;
+}
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2800); }
+
+// ---- tampilan dashboard
+for (const m of Object.keys(MODES)) {
+  $('m-' + m).innerHTML = ICON[m](18) + MODES[m].name;
+  $('m-' + m).onclick = () => { S.mode = m; store.set('mode', m); renderMode(); };
+}
+function renderMode() {
+  for (const m of Object.keys(MODES)) {
+    $('m-' + m).classList.toggle('on', S.mode === m);
+    $('m-' + m).setAttribute('aria-selected', String(S.mode === m));
+  }
+  $('modeInfo').innerHTML = MODES[S.mode].info;
+}
+function setStatus(text, done) {
+  $('stMsg').textContent = text; $('stMsg').classList.toggle('strong', !!done);
+  $('stOk').style.display = done ? 'flex' : 'none';
+}
+
+// ---- lisensi (kode yang sama dengan Ned Private Hub)
+function licenseActive() {
+  const l = S.license;
+  return !!(l && l.code && (!l.expires_at || remainingDays(l) > 0));
+}
+function nowServer(l) { return Date.now() + ((l && l.offset) || 0); }
+function remainingDays(l) {
+  if (!l.expires_at) return null;
+  return Math.max(0, Math.ceil((Date.parse(l.expires_at) - nowServer(l) - 60000) / 86400000));
+}
+function packageLabel(days) {
+  if (!days) return 'Selamanya';
+  if (days % 30 === 0 && days >= 60) return (days / 30) + ' bulan';
+  return days + ' hari';
+}
+function renderStar() {
+  const on = licenseActive();
+  $('starBtn').classList.toggle('on', on);
+  $('starPath').setAttribute('fill', on ? 'currentColor' : 'none');
+  $('starBtn').setAttribute('aria-label', on ? 'Langganan aktif' : 'Aktivasi OurVid');
+}
+async function callInfo({ signal, ...body }) {
+  const r = await fetch('/api/info', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: S.license && S.license.code, device: device(), ...body }), signal });
+  let j = {};
+  try { j = await r.json(); } catch { j = { ok: false, message: 'Server sedang sibuk. Coba lagi.' }; }
+  return j;
+}
+function saveLicense(code, lic) {
+  S.license = { code, expires_at: lic.expires_at, duration_days: lic.duration_days,
+                offset: lic.server_time ? Date.parse(lic.server_time) - Date.now() : 0 };
+  store.set('license', S.license); renderStar();
+}
+
+function openOverlay(id) { $(id).classList.add('show'); }
+function closeOverlay(id) { $(id).classList.remove('show'); }
+function showCodeError(t) { $('codeErrText').textContent = t || ''; $('codeErr').classList.toggle('show', !!t); $('codeInput').classList.toggle('err', !!t); }
+function openActivation(after, msg) {
+  S.after = after || null; $('codeInput').value = (S.license && S.license.code) || '';
+  showCodeError(msg || ''); openOverlay('actOverlay');
+}
+async function doActivate() {
+  const code = $('codeInput').value.trim().toUpperCase();
+  if (!code) { showCodeError('Masukkan kode aktivasi dulu.'); return; }
+  $('actGo').disabled = true; $('actGo').textContent = 'Mengecek…'; showCodeError('');
+  let j;
+  try {
+    const r = await fetch('/api/info', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, device: device(), check_only: true }) });
+    j = await r.json();
+  } catch { j = { ok: false, message: 'Tidak ada koneksi. Coba lagi.' }; }
+  $('actGo').disabled = false; $('actGo').textContent = 'Aktifkan';
+  if (!j.ok) { showCodeError(j.message || 'Kode tidak bisa dipakai.'); return; }
+  saveLicense(code, j.license || {});
+  closeOverlay('actOverlay'); toast('OurVid aktif. Selamat mengunduh!');
+  const next = S.after; S.after = null;
+  if (next === 'download') startDownload(); else if (next === 'star') openSubscription();
+}
+function fillSubscription() {
+  const l = S.license || {};
+  $('subPkg').textContent = packageLabel(l.duration_days);
+  const left = remainingDays(l);
+  if (left == null) { $('subLeft').textContent = 'Selamanya'; $('subBar').style.width = '100%'; $('subUntil').textContent = ''; return; }
+  $('subLeft').textContent = left + ' hari';
+  $('subBar').style.width = Math.round(Math.min(1, l.duration_days ? left / l.duration_days : 1) * 100) + '%';
+  $('subUntil').textContent = 'Berlaku sampai ' + new Date(l.expires_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+async function openSubscription() {
+  fillSubscription(); openOverlay('subOverlay');
+  const j = await callInfo({ check_only: true }).catch(() => null);
+  if (j && j.ok && j.license) { saveLicense(S.license.code, j.license); fillSubscription(); }
+  else if (j && j.need_activation) { closeOverlay('subOverlay'); S.license = null; store.set('license', null); renderStar(); openActivation('star', j.message); }
+}
+
+// ---- board download
+function openBoard() {
+  const b = $('board'); b.classList.remove('done', 'err');
+  $('bTile').innerHTML = ICON[S.mode](64);
+  $('bBadge').textContent = MODES[S.mode].badge;
+  $('bHeading').textContent = 'Mengunduh ' + MODES[S.mode].name.toLowerCase();
+  $('bTitle').textContent = 'Mengambil info…'; $('bUp').textContent = '';
+  $('bDetail').textContent = 'Membaca link…'; setPct(0);
+  $('bSave').textContent = S.mode === 'audio' ? 'Simpan ke File' : 'Simpan ke Foto';
+  b.classList.add('show');
+}
+function closeBoard() { $('board').classList.remove('show'); }
+function setPct(p) { p = Math.max(0, Math.min(100, Math.round(p))); $('bPct').textContent = p + '%'; $('bBar').style.width = p + '%'; }
+function boardError(msg) {
+  $('bErr').textContent = msg; $('board').classList.add('err'); $('bHeading').textContent = 'Download gagal';
+  setStatus(msg, false);
+}
+
+async function startDownload() {
+  const url = $('link').value.trim();
+  if (!url) { toast('Tempel link dulu.'); $('link').focus(); return; }
+  if (!licenseActive()) { openActivation('download'); return; }
+  const ctrl = new AbortController(); S.abort = ctrl; S.files = [];
+  openBoard();
+  let info;
+  try { info = await callInfo({ url, mode: S.mode, signal: ctrl.signal }); }
+  catch { if (ctrl.signal.aborted) return; return boardError('Tidak ada koneksi. Coba lagi.'); }
+  if (info.need_activation) { closeBoard(); S.license = null; store.set('license', null); renderStar(); openActivation('download', info.message); return; }
+  if (!info.ok) return boardError(info.message || 'Download gagal. Coba lagi.');
+  const items = info.items, n = items.length;
+  $('bTitle').textContent = info.title || 'Postingan'; $('bUp').textContent = info.uploader || '';
+  if (S.mode === 'photo') $('bBadge').textContent = n > 1 ? `FOTO · ${n} SLIDE` : 'FOTO';
+  try {
+    for (let i = 0; i < n; i++) {
+      const it = items[i];
+      $('bDetail').textContent = n > 1 ? `File ${i + 1} dari ${n}` : 'Mengunduh…';
+      const r = await fetch(it.file, { signal: ctrl.signal });
+      if (!r.ok) throw new Error((await r.text().catch(() => '')) || 'Server menolak file.');
+      const total = Number(r.headers.get('content-length')) || it.size || 0;
+      const reader = r.body.getReader(); const parts = []; let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value); got += value.length;
+        const frac = total ? got / total : Math.min(0.95, got / (8 * 1024 * 1024));
+        setPct((i + frac) / n * 100);
+        if (!total) $('bDetail').textContent = (n > 1 ? `File ${i + 1} dari ${n} · ` : '') + (got / 1048576).toFixed(1) + ' MB';
+      }
+      const type = r.headers.get('content-type') || 'application/octet-stream';
+      S.files.push(new File(parts, it.name, { type }));
+    }
+  } catch (e) {
+    if (ctrl.signal.aborted) return;
+    return boardError(String(e && e.message || '').length < 120 && e.message ? e.message : 'Download terputus. Coba lagi.');
+  }
+  S.abort = null; setPct(100);
+  const n2 = S.files.length;
+  $('bHeading').textContent = 'Download selesai';
+  $('bSaved').textContent = n2 > 1 ? `${n2} file siap. Tap tombol di bawah untuk menyimpan.` : 'Tap tombol di bawah untuk menyimpan.';
+  $('board').classList.add('done');
+  setStatus(`Selesai · ${n2 > 1 ? n2 + ' file ' : ''}${MODES[S.mode].name} siap disimpan`, true);
+}
+
+async function saveFiles() {
+  const files = S.files;
+  if (!files.length) return;
+  if (navigator.canShare && navigator.canShare({ files })) {
+    try {
+      await navigator.share({ files });
+      setStatus(`Selesai · ${files.length > 1 ? files.length + ' file ' : ''}${MODES[S.mode].name} tersimpan`, true);
+      closeBoard(); return;
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  // cadangan: unduh biasa (masuk ke app File > Unduhan)
+  for (const f of files) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  toast('Tersimpan di app File › Unduhan');
+  closeBoard();
+}
+
+// ---- tombol
+$('pasteBtn').onclick = async () => {
+  try { const t = (await navigator.clipboard.readText() || '').trim(); if (t) { $('link').value = t; return; } } catch { /* ditolak */ }
+  $('link').focus(); toast('Tahan kolom link lalu pilih Tempel.');
+};
+$('clearBtn').onclick = () => { $('link').value = ''; };
+$('mainBtn').onclick = startDownload;
+$('bCancel').onclick = () => { if (S.abort) S.abort.abort(); S.abort = null; closeBoard(); setStatus('Dibatalkan. Tempel link lalu tap Download'); };
+$('bBack').onclick = () => { closeBoard(); S.files = []; };
+$('bSave').onclick = saveFiles;
+$('starBtn').onclick = () => licenseActive() ? openSubscription() : openActivation('star');
+$('actLater').onclick = () => closeOverlay('actOverlay');
+$('actGo').onclick = doActivate;
+$('codeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') doActivate(); });
+$('codePaste').onclick = async () => { try { const t = (await navigator.clipboard.readText() || '').trim(); if (t) $('codeInput').value = t.toUpperCase().slice(0, 24); } catch { $('codeInput').focus(); } };
+$('subClose').onclick = () => closeOverlay('subOverlay');
+
+// ---- mulai
+renderMode(); renderStar();
+const shared = new URLSearchParams(location.search).get('url') || new URLSearchParams(location.search).get('text');
+if (shared) { const m = shared.match(/https?:\/\/\S+/); if (m) $('link').value = m[0]; }
+setTimeout(() => $('splash').classList.add('hide'), 900);
+</script>
+</body>
+</html>

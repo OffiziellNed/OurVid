@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths-ignore:
       - "windows/**"
+      - "web/**"
       - ".github/workflows/build-windows.yml"
   workflow_dispatch:
 
